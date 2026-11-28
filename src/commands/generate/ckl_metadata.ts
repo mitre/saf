@@ -86,7 +86,7 @@ export default class GenerateCKLMetadata extends BaseCommand<typeof GenerateCKLM
         message: 'Specify the output metadata filename (must have an extension of .json):',
         default: 'ckl_metadata.json',
         validate(input: string) {
-          return /^[\w]+\.json$/i.test(input) ? true : 'Please enter a metadata file name that ends with .json';
+          return /^\w+\.json$/i.test(input) ? true : 'Please enter a metadata file name that ends with .json';
         },
       }),
     };
