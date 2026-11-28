@@ -69,7 +69,7 @@ if ($currentVersion -ge $requiredVersion) {
 # Start the Script
 Write-Output "Press enter to continue - or type exit/EXIT to terminate" | Green
 $srtInput = Read-Host
-if ( "exit", "Exit", "EXIT" -Contains $srtInput ) {
+if ( "exit", "Exit", "EXIT" -contains $srtInput ) {
   TerminateScript
 }
 
@@ -148,7 +148,7 @@ do {
     $nextVersion = $newVersion 
   }
   $srtInput = Read-Host -Prompt "$CYAN Use version $nextVersion [y/n] exit to quit$ESC[0m"
-  if ( "exit", "Exit","EXIT" -Contains $srtInput ) { TerminateScript }
+  if ( "exit", "Exit","EXIT" -contains $srtInput ) { TerminateScript }
 } until ($srtInput -eq 'y')
 
 Write-Output "$CYAN Setting SAF CLI version to: $nextVersion" | Green
