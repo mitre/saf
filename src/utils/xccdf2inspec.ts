@@ -44,7 +44,7 @@ export function severityStringToImpact(string: string): number {
     return 0.5;
   }
 
-  if (/high|cat(egory)?\s*(i|1)/i.test(string)) {
+  if (/high|cat(egory)?\s*[i1]/i.test(string)) {
     return 0.7;
   }
 
