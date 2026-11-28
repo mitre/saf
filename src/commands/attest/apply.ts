@@ -1,6 +1,6 @@
 import fs from 'fs';
 import { Flags } from '@oclif/core';
-import _ from 'lodash';
+import get from 'lodash/get';
 import type { ExecJSON } from 'inspecjs';
 import { addAttestationToHDF, parseXLSXAttestations, type Attestation } from '@mitre/hdf-converters';
 import yaml from 'yaml';
@@ -32,12 +32,12 @@ export default class ApplyAttestation extends BaseCommand<typeof ApplyAttestatio
       let inputData;
       try {
         inputData = JSON.parse(fs.readFileSync(inputFile, 'utf8'));
-        if (Array.isArray(inputData) && inputData.length > 0 && _.get(inputData, '[0].control_id')) {
+        if (Array.isArray(inputData) && inputData.length > 0 && get(inputData, '[0].control_id')) {
           // We have an attestations JSON
           attestations.push(...inputData);
-        } else if (Array.isArray(_.get(inputData, 'plugins.inspec-reporter-json-hdf.attestations'))) {
+        } else if (Array.isArray(get(inputData, 'plugins.inspec-reporter-json-hdf.attestations'))) {
           // We have a legacy Inspec Tools attestations file
-          attestations.push(..._.get(inputData, 'plugins.inspec-reporter-json-hdf.attestations'));
+          attestations.push(...get(inputData, 'plugins.inspec-reporter-json-hdf.attestations'));
         } else if ('profiles' in inputData) {
           // We have an execution file
           executions[basename(inputFile)] = inputData;
