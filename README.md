@@ -147,6 +147,14 @@ To update the SAF CLI with `npm`:
 ```bash
 npm update -g @mitre/saf
 ```
+
+#### Use via `npx`
+
+Alteratively you could on-the-fly install and use the SAF CLI via NPM's `npx` utility:
+
+```bash
+npx @mitre/saf <arguments>
+```
 [top](#installation)
 
 ---
@@ -242,6 +250,14 @@ To update the SAF CLI on Windows, uninstall any existing version from your syste
 ## Usage
 ---
 
+### Expected File Encoding
+
+The SAF CLI expects most input files to be encoded as UTF-8 unless stated otherwise. UTF-16 and other encodings are not supported.
+
+Mac and Linux users can use the `file` commandline utility to easily determine the file encoding for a given file as so: `file input.json` which will return something similar to `input.json: JSON data` if it is correct.  If it is not UTF-8, it will mention the other encoding such as UTF-16.  Windows users unfortunately do not usually have a simple commandline utility that can test the file encoding pre-installed on their machines; however, they can go into most text editors such as VSCode and see what encoding is reported there - on VS Code, it is usually on the status bar (typically near the bottom of the window) and on the right side.
+
+There are a variety of ways to resave a file as UTF-8, but using VS Code as an example again, you can click on the encoding button in the status bar and a prompt will pop up asking if you'd like to re-open or save the file using a different encoding.  Click on 'Save with Encoding' and then choose UTF-8.  At this point, your file should be saved in the appropriate format.
+
 ### Attest
 
 Attest to 'Not Reviewed' controls: sometimes requirements can’t be tested automatically by security tools and hence require manual review, whereby someone interviews people and/or examines a system to confirm (i.e., attest as to) whether the control requirements have been satisfied.
@@ -335,7 +351,7 @@ convert hdf2asff              Translate a Heimdall Data Format JSON file into
                               AWS Security Findings Format JSON file(s) and/or
                               upload to AWS Security Hub
   USAGE
-    $ saf convert hdf2asff -a <account-id> -r <region> -i <hdf-scan-results-json> -t <target> [-h] [-R] (-u [-I -C <certificate>] | [-o <asff-output-folder>])
+    $ saf convert hdf2asff -a <account-id> -r <region> -i <hdf-scan-results-json> -t <target> [-h] [-R] [-u [-I] [-C <certificate>]] [-o <asff-output-folder>]
 
   FLAGS
     -C, --certificate=<certificate>         Trusted signing certificate file
@@ -343,6 +359,7 @@ convert hdf2asff              Translate a Heimdall Data Format JSON file into
     -R, --specifyRegionAttribute            Manually specify the top-level `Region` attribute - SecurityHub
                                             populates this attribute automatically and prohibits one from
                                             updating it using `BatchImportFindings` or `BatchUpdateFindings`
+    -a, --accountId=<account-id>            (required) AWS Account ID
     -i, --input=<hdf-scan-results-json>     (required) Input HDF JSON File
     -o, --output=<asff-output-folder>       Output ASFF JSON Folder
     -r, --region=<region>                   (required) SecurityHub Region
@@ -589,31 +606,29 @@ AWS SecurityHub standard controls json|Get all the controls for a standard that 
 convert asff2hdf              Translate a AWS Security Finding Format JSON into a
                               Heimdall Data Format JSON file(s)
   USAGE
-    $ saf convert asff2hdf -o <hdf-output-folder> [-h] (-i <asff-json> [--securityhub <standard-json>]... | -a -r <region> [-I | -C <certificate>] [-t <target>]) [-L info|warn|debug|verbose]
+    $ saf convert asff2hdf -o <hdf-output-folder> [--interactive] [-L info|warn|debug|verbose] [-i <asff-json> | -a | -r <region> | -I | -C <certificate> | -t <target>...] [-H <additional-input-files>...]
 
   FLAGS
-    -C, --certificate=<certificate>       Trusted signing certificate file
-    -I, --insecure                        Disable SSL verification, this is insecure
-    -H, --securityHub=<standard-json>     Additional input files to provide context that an ASFF file needs
-                                          such as the CIS AWS Foundations or AWS Foundational Security Best
-                                          Practices documents (in ASFF compliant JSON form)    
-    -a, --aws                             Pull findings from AWS Security Hub
-    -i, --input=<asff-json>               (required if not using AWS) Input ASFF JSON file
-    -o, --output=<hdf-output-folder>      (required) Output HDF JSON folder
-    -r, --region=<region>                 Security Hub region to pull findings from
-    -t, --target=<target>...              Target ID(s) to pull from Security Hub (maximum 10), leave blank for non-HDF findings
+    -C, --certificate=<value>     Trusted signing certificate file
+    -H, --securityHub=<value>...  Additional input files to provide context that an ASFF file needs such as the CIS AWS Foundations or AWS Foundational Security Best Practices documents (in ASFF compliant JSON form)
+    -I, --insecure                Disable SSL verification, this is insecure.
+    -a, --aws                     Pull findings from AWS Security Hub
+    -i, --input=<value>           (required if not using AWS) Input ASFF JSON file
+    -o, --output=<value>          (required) Output HDF JSON folder
+    -r, --region=<value>          Security Hub region to pull findings from
+    -t, --target=<value>...       Target ID(s) to pull from Security Hub (maximum 10), leave blank for non-HDF findings
 
   GLOBAL FLAGS
-    -h, --help               Show CLI help
     -L, --logLevel=<option>  [default: info] Specify level for logging (if implemented by the CLI command)
                              <options: info|warn|debug|verbose>
+    -h, --help               Show CLI help
         --interactive        Collect input tags interactively (not available on all CLI commands)
 
   EXAMPLES
     Using ASFF JSON file
       $ saf convert asff2hdf -i asff-findings.json -o output-folder-name
     Using ASFF JSON file with additional input files
-      $ saf convert asff2hdf -i asff-findings.json --securityhub <standard-1-json> ... --securityhub <standard-n-json> -o output-folder-name
+      $ saf convert asff2hdf -i asff-findings.json --securityHub <standard-1-json> ... --securityHub <standard-n-json> -o output-folder-name
     Using AWS to pull ASFF JSON findings
       $ saf convert asff2hdf --aws -o out -r us-west-2 --target rhel7
 ```
@@ -943,11 +958,12 @@ convert nessus2hdf            Translate a Nessus XML results file into a Heimdal
                               The current iteration maps all plugin families except for 'Policy Compliance'
                               A separate HDF JSON is generated for each host reported in the Nessus Report.
   USAGE
-    $ saf convert nessus2hdf -i <nessus-xml> -o <hdf-scan-results-json> [-h] [-w]
+    $ saf convert nessus2hdf -i <nessus-xml> -o <hdf-scan-results-json> [-p <json>] [-h] [-w]
   
   FLAGS
     -i, --input=<nessus-xml>              (required) Input Nessus XML File
     -o, --output=<hdf-scan-results-json>  (required) Output HDF JSON File
+    -p, --parser=<json>                   FastXMLParser options as JSON. Currently only maxTotalExpansions is supported.
     -w, --includeRaw                      Include raw input file in HDF JSON file
 
   GLOBAL FLAGS
@@ -1210,13 +1226,13 @@ convert sonarqube2hdf         Pull SonarQube vulnerabilities for the specified
                               request ID name from an API and convert into a
                               Heimdall Data Format JSON file
   USAGE
-    $ saf convert sonarqube2hdf -n <sonar-project-key> -u <http://your.sonar.instance:9000> -a <your-sonar-api-key> [ -b <target-branch> | -p <pull-request-id> ] [-s <statuses-to-exclude>] -o <hdf-scan-results-json>
+    $ saf convert sonarqube2hdf -n <sonar-project-key> -u <sonarqube-url> -a <your-sonar-api-key> [-b <target-branch> | -p <pull-request-id>] [-g <organization-name>] -o <hdf-scan-results-json> [-h] [-w] [-s <statuses-to-exclude>]
 
   FLAGS
     -a, --auth=<your-sonar-api-key>               (required) SonarQube API Key / User Token - please ensure that the user has permissions for the project (including seeing the code)
     -n, --projectKey=<sonar-project-key>          (required) SonarQube Project Key
     -o, --output=<hdf-scan-results-json>          (required) Output HDF JSON File
-    -u, --url=<http://your.sonar.instance:9000>   (required) SonarQube Base URL (excluding '/api')       
+    -u, --url=<sonarqube-url>                     (required) SonarQube Base URL (excluding '/api')
     -b, --branch=<target-branch>                  Requires Sonarqube Developer Edition or above
     -p, --pullRequestID=<pull-request-id>         Requires Sonarqube Developer Edition or above
     -g, --organization=<value>                    SonarQube organization name - used as a default when necessary to access rule descriptions

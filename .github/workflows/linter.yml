@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [ main ]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
@@ -14,17 +18,29 @@ jobs:
     runs-on: ubuntu-24.04
 
     steps:
-     - uses: actions/checkout@v5
-
-     - name: Setup Node.js
-       uses: actions/setup-node@v6
+     - name: Check out source
+       id: checkout
+       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
        with:
-        node-version: "22"
-        check-latest: true
-        cache: 'npm'
+         persist-credentials: false
 
-     - name: Install project dependencies
-       run: npm ci
+     - name: Check workflow security with zizmor
+       uses: zizmorcore/zizmor-action@45d7276c9ca790aabd705e31ca99c6185c3e76dd # v0.8.1
+       with:
+         inputs: .github
+         advanced-security: false
+         annotations: true
+
+     - name: Check workflow syntax and expressions with actionlint
+       # Use this fork for better ergonomics and updates while upstream maintenance is inactive.
+       if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+       uses: kjanat/actionlint@220b76cfa568e00ed8b3c476898f849a722b88e2 # v1.17.1
+
+     - name: Set up Node.js and install locked dependencies
+       id: setup
+       if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+       uses: $/.github/actions/setup-node
 
      - name: Run lint
+       if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
        run: npm run lint:ci

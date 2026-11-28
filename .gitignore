@@ -2,10 +2,10 @@ generatedMD.md
 *-debug.log
 *-error.log
 /.nyc_output
+/.vitest/
 /dist
 /lib
 /tmp
-/bin/deepsource
 /test/logs
 /test/sample_data/inspec/json/profile_and_controls/mapped_controls
 node_modules
