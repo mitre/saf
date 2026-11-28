@@ -144,7 +144,7 @@ $newVersion = $versionArray -join "."          # Join back into a string
 Write-Output "$YELLOW Current SAF CLI version is: $version$ESC[0m"
 $prompt = "$CYAN Enter the new SAF CLI version number (default is: $newVersion)$ESC[0m"
 do {
-  if (!($nextVersion = Read-Host -Prompt $prompt)) {
+  if (-not ($nextVersion = Read-Host -Prompt $prompt)) {
     $nextVersion = $newVersion 
   }
   $srtInput = Read-Host -Prompt "$CYAN Use version $nextVersion [y/n] exit to quit$ESC[0m"
