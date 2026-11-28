@@ -39,12 +39,13 @@ export function calculateTotalCountsForSummaries(summaries: Record<string, Recor
   logger.verbose('In calculateTotalCountsForSummaries');
   const totals: Record<string, Record<string, number>> = {};
   for (const [profileName, profileSummaries] of Object.entries(summaries)) {
+    const escapedProfileName = profileName.replaceAll('"', '\\"');
     for (const profileSummary of profileSummaries) {
       const flattened: Record<string, number> = flattenProfileSummary(profileSummary);
       for (const [key, value] of Object.entries(flattened)) {
         const existingValue = _.get(totals, `${profileName}.${key}`, 0);
         const total = typeof existingValue === 'number' ? existingValue + value : value;
-        _.set(totals, `["${profileName.replaceAll('"', String.raw`\"`)}"].${key}`, total);
+        _.set(totals, `["${escapedProfileName}"].${key}`, total);
       }
     }
   }
