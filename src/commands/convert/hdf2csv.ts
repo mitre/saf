@@ -231,7 +231,7 @@ export default class HDF2CSV extends BaseCommand<typeof HDF2CSV> {
 
     for (const [tagName, answerValue] of Object.entries(answers)) {
       if (answerValue !== null) {
-        this.logger.info(`${tagName}=${_.isArray(answerValue) ? answerValue.join(',') : String(answerValue)}`);
+        this.logger.info(`${tagName}=${Array.isArray(answerValue) ? answerValue.join(',') : String(answerValue)}`);
       }
     }
 
