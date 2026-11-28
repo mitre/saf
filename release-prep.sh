@@ -69,7 +69,7 @@ echo
 # Pull the main branch content from github 
 PrintColor "Yellow" "Pull the main branch from github..."
 git pull origin main
-if [ $? -ne 0 ]; then
+if [[ $? -ne 0 ]]; then
   PrintColor "Red" "  Failed to Pull the main branch from github"
   TerminateScript
 fi
@@ -81,7 +81,7 @@ echo
 PrintColor "Yellow" "Update the RPM build image version tag and digest..."
 rpm_workflow=".github/workflows/build-rpm.yml"
 rpm_current_image=$(awk '$1 == "image:" {print $2}' "$rpm_workflow") || exit 1
-if [ -z "$rpm_current_image" ]; then
+if [[ -z "$rpm_current_image" ]]; then
   PrintColor "Red" "  RPM build image reference not found"
   exit 1
 fi
@@ -125,7 +125,7 @@ PrintColor "Cyan" "Current SAF CLI version is: $version"
 prompt="Enter the new SAF CLI version number (default is: $new_version)"
 while true; do
   read -p "$(echo -e ${CYAN}$prompt: ${RESET})" next_version
-  if [ -z "$next_version" ]; then
+  if [[ -z "$next_version" ]]; then
     next_version=$new_version
   fi
 
@@ -133,7 +133,7 @@ while true; do
   read -p "$(echo -e ${CYAN}Use version $next_version [y/n] exit to quit: ${RESET})" srtInput
   if [[ "$srtInput" =~ ^(exit|Exit|EXIT)$ ]]; then
     TerminateScript
-  elif [ "$srtInput" == "y" ]; then
+  elif [[ "$srtInput" == "y" ]]; then
     break
   fi
 done
@@ -176,7 +176,7 @@ echo
 #------------------------------------------------------------------------------
 # Delete node_modules if it exists, install all supporting modules
 PrintColor "Yellow" "Delete node_modules if it exists, install supporting modules..."
-if [ -d "node_modules" ]; then
+if [[ -d "node_modules" ]]; then
   PrintColor "Cyan" "  Removing the node_modules directory"
   rm -rf node_modules
 fi
@@ -195,7 +195,7 @@ npm pack
 PrintColor "Cyan" "  Running the SAF CLI tests"
 npm run test
 # $? holds exit status of last command run, npm run test returns non-zero exit status if all tests don't pass
-if [ $? -ne 0 ]; then
+if [[ $? -ne 0 ]]; then
   PrintColor "Red" "  Failed the SAF CLI test(s)"
   TerminateScript
 fi
@@ -208,7 +208,7 @@ PrintColor "Yellow" "Add unstaged files to the staging area..."
 git status --porcelain | while  read -r line
 do
     first_word=$(echo $line | cut -d ' ' -f 1)
-    if [ "$first_word" = "M" ]; then
+    if [[ "$first_word" = "M" ]]; then
       second_word=$(echo $line | cut -d ' ' -f 2)
       PrintColor "Cyan" "  Adding $second_word to git commit"
       git add $second_word
