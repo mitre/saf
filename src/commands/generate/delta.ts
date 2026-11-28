@@ -519,7 +519,6 @@ export default class GenerateDelta extends BaseCommand<typeof GenerateDelta> {
         // logger.debug(`Processing the ${xccdfXmlFile} XCCDF file`)
         if (path.extname(xccdfXmlFile) === '.zip') {
           GenerateDelta.logger.debug('  Processing a XCCDF package (.zip)');
-          isXccdf = true;
         } else {
           GenerateDelta.logger.debug('  Processing a XCCDF file (.xml)');
           const inputFile = fs.readFileSync(xccdfXmlFile, 'utf8');
@@ -1206,9 +1205,7 @@ export default class GenerateDelta extends BaseCommand<typeof GenerateDelta> {
         const files = fs.readdirSync(flags.controlsDir);
         // Filter the files to check if any of them have the .rb extension
         const rbFiles = files.filter(file => path.extname(file) === '.rb');
-        if (rbFiles.length > 0) {
-          hasMissingFlags = false;
-        } else {
+        if (rbFiles.length === 0) {
           strMsg += `  No Controls found in directory: ${flags.controlsDir}\n`;
           hasMissingFlags = true;
         }
