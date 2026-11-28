@@ -291,9 +291,10 @@ async function processPrompt() {
       message: PROMPT_MESSAGE[7],
       default: envConfig.EMASSER_PORT,
       validate(input: string) {
-        return /(^([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])$)/g.test(input)
+        const port = Number(input);
+        return Number.isSafeInteger(port) && port >= 1 && port <= 65_535 && String(port) === input
           ? true
-          : 'Invalid port provided. Must be a Well-known (0-1023), or Registered (1024-49151), or Private (49152-65535) port number';
+          : 'Invalid port provided. Enter a whole number from 1 to 65535.';
       },
     }),
     EMASSER_REQUEST_CERT: await select({
