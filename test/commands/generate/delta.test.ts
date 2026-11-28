@@ -2,7 +2,7 @@ import { runCommand } from '@oclif/test';
 import fs from 'fs';
 import path from 'path';
 import tmp from 'tmp';
-import { assert, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 // Functional tests
 describe('Test generate delta command', { concurrent: false }, () => {
@@ -105,9 +105,7 @@ describe('Test generate delta command', { concurrent: false }, () => {
       '-r',
       `${tmpobj.name}/RHEL_7/my-report.md`,
     ]);
-    const isReportFile = fs.lstatSync((`${tmpobj.name}/RHEL_7/my-report.md`)).isFile();
-    assert.isTrue(isReportFile);
-    // expect(fs.lstatSync((`${tmpobj.name}/RHEL_7/my-report.md`)).isFile()).to.be.true
+    expect(fs.lstatSync(`${tmpobj.name}/RHEL_7/my-report.md`).isFile()).toBe(true);
   });
 
   // should generate a report for the delta process, place the report on default directory
@@ -123,8 +121,7 @@ describe('Test generate delta command', { concurrent: false }, () => {
       '-r',
       tmpobj.name,
     ]);
-    const isFile = fs.lstatSync((`${tmpobj.name}/delta.md`)).isFile();
-    assert.isTrue(isFile);
+    expect(fs.lstatSync(`${tmpobj.name}/delta.md`).isFile()).toBe(true);
   });
 
   it('should require --inspecPath when using fuzzy logic to match and map controls', async () => {
