@@ -106,25 +106,24 @@ export function calculateCompliance(statusHash: StatusHash): number {
 }
 
 /**
-This function does not exit the process, it rather evaluates if an error occurred
-logs an error message to the console and throws an error with the provided reason.
+This function does not exit the process, it rather evaluates if an error occurred.
+If so, it logs an error message to the console and throws an error with the provided reason.
 
 It is the responsibility of the caller to catch the error and exit accordingly.
 
 @param isConditionMet - The condition to evaluate. If true, the process will exit with an error.
-@param reason - Optional. The reason for the error. If not provided, a default message will be used.
-@throws Will throw an error with the provided reason or a default message if the condition is true.
+@param reason - The error message to log and throw when the condition is true.
+@throws Will throw an error with the provided reason if the condition is true.
 
-@returns - does not return, it simply trows an error if condition is satisfied (true)
+@returns - does not return, it simply throws an error if condition is satisfied (true)
 */
-export function exitNonZeroIfTrue(isConditionMet: boolean, reason?: string) {
+export function exitNonZeroIfTrue(isConditionMet: boolean, reason: string) {
   if (!isConditionMet) {
     return;
   }
 
-  const message = reason || 'Compliance levels were not met';
-  console.error(`Error: ${message}`);
-  throw new Error(message);
+  console.error(`Error: ${reason}`);
+  throw new Error(reason);
 }
 
 export function renameStatusName(statusName: string): string {
