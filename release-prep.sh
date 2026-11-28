@@ -182,7 +182,7 @@ if [[ -d "node_modules" ]]; then
 fi
 
 PrintColor "Cyan" "  Installing node modules"
-npm install 
+npm install --ignore-scripts
 PrintColor "Green" "Done"
 echo
 

@@ -194,7 +194,7 @@ if (Test-Path $nodeFolder) {
 }
 
 Write-Output "  Installing node modules" | Cyan
-npm install
+npm install --ignore-scripts
 Write-Output "Done" | Green
 Write-Host
 

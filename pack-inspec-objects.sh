@@ -18,7 +18,7 @@ echo "Executing - git pull ..."
 git pull
 
 echo "Executing - npm install ..."
-npm ci
+npm ci --ignore-scripts
 
 echo "Executing - npm pack ..."
 npm pack
@@ -28,10 +28,10 @@ echo "Finished generating the tarball"
 cd "$ORIGINAL"
 
 echo "Executing - npm install remote ..."
-npm i
+npm i --ignore-scripts
 
 echo "Executing - npm install local ..."
-npm i "${npm_config_inspec_objects:-../ts-inspec-objects}/mitre-inspec-objects-"*".tgz"
+npm i --ignore-scripts "${npm_config_inspec_objects:-../ts-inspec-objects}/mitre-inspec-objects-"*".tgz"
 
 echo "Executing - npm run prepack ..."
 npm run prepack
