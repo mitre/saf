@@ -1,4 +1,5 @@
 import fs from 'fs';
+import { isIP } from 'net';
 import { hostname } from 'os';
 import path from 'path';
 import { input, confirm, select, number } from '@inquirer/prompts';
@@ -190,9 +191,7 @@ export default class GenerateCKLMetadata extends BaseCommand<typeof GenerateCKLM
       hostip: await input({
         message: 'What is the asset IP address?:',
         validate(input: string) {
-          return isEmpty(input) || /^(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)(\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)){3}$/.test(input)
-            ? true
-            : 'Please enter a valid IP address or leave blank';
+          return isEmpty(input) || isIP(input) !== 0 ? true : 'Please enter a valid IP address or leave blank';
         },
       }),
       hostmac: await input({
