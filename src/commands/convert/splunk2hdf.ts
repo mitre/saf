@@ -1,5 +1,5 @@
 import { Flags } from '@oclif/core';
-import { SplunkMapper } from '@mitre/hdf-converters';
+import { SplunkMapper, type SplunkData } from '@mitre/hdf-converters';
 import { table } from 'table';
 import _ from 'lodash';
 import fs from 'fs';
@@ -76,11 +76,11 @@ export default class Splunk2HDF extends BaseCommand<typeof Splunk2HDF> {
     }),
   };
 
-  async searchExecutions(
+  searchExecutions(
     mapper: SplunkMapper,
     filename: string,
     index?: string,
-  ) {
+  ): Promise<SplunkData['reports']> {
     return mapper.queryData(
       `search index="${index || '*'}" meta.filename="${filename || '*'}" meta.subtype="header" | head 100`,
     );
