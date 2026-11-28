@@ -112,13 +112,6 @@ export function outputFormat(data: object, shouldConvert = true): string {
 
         const mergeWithoutNulls = (key1: string) => {
           switch (key1) {
-            // Process the 'meta' content
-            case 'meta': {
-              const jsonData: Record<string, any> = { [key1]: formatDataObj[key1] };
-              _.merge(newData, jsonData);
-              break;
-            }
-
             // Process the 'data' content
             case 'data': {
               // data: is an array of objects
@@ -168,7 +161,7 @@ export function outputFormat(data: object, shouldConvert = true): string {
               break;
             }
 
-            // Process any other key-pair not specified
+            // Handle 'meta' and any unrecognized response keys.
             default: {
               const jsonData: Record<string, any> = { [key1]: formatDataObj[key1] };
               _.merge(newData, jsonData);
@@ -189,12 +182,6 @@ export function outputFormat(data: object, shouldConvert = true): string {
         const mergeFormattedDates = (key1: string) => {
           const jsonData: Record<string, any> = {};
           switch (key1) {
-            case 'meta': {
-              jsonData[key1] = formatDataObj[key1];
-              _.merge(newData, jsonData);
-              break;
-            }
-
             case 'data': {
               if (Array.isArray(formatDataObj[key1])) {
                 const data_array: object[] = Object.values(formatDataObj[key1]);
@@ -237,6 +224,7 @@ export function outputFormat(data: object, shouldConvert = true): string {
               break;
             }
 
+            // Handle 'meta' and any unrecognized response keys.
             default: {
               jsonData[key1] = formatDataObj[key1];
               _.merge(newData, jsonData);
