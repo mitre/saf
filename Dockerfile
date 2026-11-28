@@ -29,7 +29,7 @@ COPY --from=builder /app /usr/local/lib/node_modules/@mitre/saf
 RUN ln -s /usr/local/lib/node_modules/@mitre/saf/bin/run /usr/local/bin/saf
 
 # Useful for CI pipelines
-RUN apk add --no-cache bash jq curl ca-certificates yq
+RUN apk add --no-cache bash ca-certificates curl jq yq
 
 USER node
 
