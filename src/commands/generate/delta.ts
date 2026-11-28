@@ -1130,9 +1130,8 @@ export default class GenerateDelta extends BaseCommand<typeof GenerateDelta> {
       // for body-copying purposes.
       if (link.matchMethod === 'none' || link.oldId === null) {
         this.logger.info(`     New XCCDF Control:  ${newId}`);
-        this.logger.error(
-          `    No Match Found for:  ${newId}${link.srg ? ` (SRG=${link.srg})` : ''}\n`,
-        );
+        const srgSuffix = link.srg ? ` (SRG=${link.srg})` : '';
+        this.logger.error(`    No Match Found for:  ${newId}${srgSuffix}\n`);
         GenerateDelta.noMatch++;
         continue;
       }
