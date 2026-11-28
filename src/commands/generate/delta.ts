@@ -648,11 +648,14 @@ export default class GenerateDelta extends BaseCommand<typeof GenerateDelta> {
     if (flags.interactive) {
       const interactiveFlags = await this.getFlags();
       // Required flags
-      const dataFileContent = interactiveFlags.xccdfTye === 'file'
-        ? await this.getXccdfContent('File', interactiveFlags.xccdfXmlFile)
-        : (interactiveFlags.xccdfUrl ? await this.getXccdfContent('URL', interactiveFlags.xccdfUrl.toString()) : '');
-      xccdfXmlFile = dataFileContent ? dataFileContent.xccdfFile : '';
-      xccdfContent = dataFileContent ? dataFileContent.xccdfContent : '';
+      let dataFileContent;
+      if (interactiveFlags.xccdfTye === 'file') {
+        dataFileContent = await this.getXccdfContent('File', interactiveFlags.xccdfXmlFile);
+      } else if (interactiveFlags.xccdfUrl) {
+        dataFileContent = await this.getXccdfContent('URL', interactiveFlags.xccdfUrl.toString());
+      }
+      xccdfXmlFile = dataFileContent?.xccdfFile ?? '';
+      xccdfContent = dataFileContent?.xccdfContent ?? '';
       deltaOutputDir = interactiveFlags.deltaOutputDir;
 
       // Optional flags
@@ -669,11 +672,14 @@ export default class GenerateDelta extends BaseCommand<typeof GenerateDelta> {
       logLevel = interactiveFlags.logLevel;
     } else if (this.requiredFlagsProvided(flags)) {
       // Required flags
-      const dataFileContent = flags.xccdfXmlFile
-        ? await this.getXccdfContent('File', flags.xccdfXmlFile)
-        : (flags.xccdfUrl ? await this.getXccdfContent('URL', flags.xccdfUrl.toString()) : '');
-      xccdfXmlFile = dataFileContent ? dataFileContent.xccdfFile : '';
-      xccdfContent = dataFileContent ? dataFileContent.xccdfContent : '';
+      let dataFileContent;
+      if (flags.xccdfXmlFile) {
+        dataFileContent = await this.getXccdfContent('File', flags.xccdfXmlFile);
+      } else if (flags.xccdfUrl) {
+        dataFileContent = await this.getXccdfContent('URL', flags.xccdfUrl.toString());
+      }
+      xccdfXmlFile = dataFileContent?.xccdfFile ?? '';
+      xccdfContent = dataFileContent?.xccdfContent ?? '';
       deltaOutputDir = flags.deltaOutputDir!;
 
       // Optional flags
