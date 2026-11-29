@@ -43,7 +43,7 @@ export default class HDF2Condensed extends BaseCommand<typeof HDF2Condensed> {
     const overallStatusCounts = extractStatusCounts(parsedProfile);
     const overallCompliance = calculateCompliance(overallStatusCounts);
 
-    const thresholds: Record<string, number | Record<string, number>> = { compliance: overallCompliance };
+    const thresholds: Record<string, Record<string, number>> = {};
 
     // Severity counts
     for (const [severity, severityTargets] of Object.entries(
@@ -63,18 +63,18 @@ export default class HDF2Condensed extends BaseCommand<typeof HDF2Condensed> {
     }
 
     // Total Counts
-    for (const [type, counts] of Object.entries(thresholds)) {
+    for (const counts of Object.values(thresholds)) {
       let total = 0;
       for (const count of Object.values(counts)) {
         total += count;
       }
 
-      set(thresholds, `${type}.total`, total);
+      counts.total = total;
     }
 
     const result = {
       buckets: extractControlSummariesBySeverity(parsedProfile),
-      status: thresholds,
+      status: { compliance: overallCompliance, ...thresholds },
     };
     fs.writeFileSync(
       checkSuffix(flags.output),

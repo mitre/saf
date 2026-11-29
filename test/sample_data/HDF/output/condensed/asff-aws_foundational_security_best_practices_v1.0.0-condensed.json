@@ -1,0 +1,98 @@
+{
+  "buckets": {
+    "failed": {
+      "Config.1": {
+        "vuln_num": "Config.1",
+        "rule_title": "AWS Foundational Security Best Practices v1.0.0: Config.1 AWS Config should be enabled",
+        "vuln_discuss": "This AWS control checks whether the Config service is enabled in the account for the local region and is recording all resources.",
+        "severity": "medium",
+        "cci_ref": [
+          "CCI-003173",
+          "CCI-001643"
+        ],
+        "nist": "SA-11 RA-5",
+        "fix_text": "For directions on how to fix this issue, please consult the AWS Security Hub Foundational Security Best Practices documentation.\nhttps://docs.aws.amazon.com/console/securityhub/Config.1/remediation",
+        "impact": "0.5",
+        "profile_name": "AWS Security Finding Format",
+        "profile_shasum": "7a54e62e4326166cd6eba7a73a9b887cec5d0eef872295f205ba7be251ec6d68",
+        "status": [
+          "failed"
+        ],
+        "message": [
+          "FAILED -- Test: Resources: [Type: AwsAccount, Id: AWS::::Account:123456789123, Partition: aws, Region: us-east-1]\nMessage: undefined\n"
+        ],
+        "control_status": "Open",
+        "finding_details": "One or more of the automated tests failed or was inconclusive for the control \n\n FAILED -- Test: Resources: [Type: AwsAccount, Id: AWS::::Account:123456789123, Partition: aws, Region: us-east-1]\nMessage: undefined\n"
+      }
+    },
+    "passed": {
+      "S3.2": {
+        "vuln_num": "S3.2",
+        "rule_title": "AWS Foundational Security Best Practices v1.0.0: S3.2 S3 buckets should prohibit public read access",
+        "vuln_discuss": "This AWS control checks whether your S3 buckets allow public read access by evaluating the Block Public Access settings, the bucket policy, and the bucket access control list (ACL).",
+        "severity": "medium",
+        "cci_ref": [
+          "CCI-000213",
+          "CCI-001368",
+          "CCI-001414",
+          "CCI-000225"
+        ],
+        "nist": "AC-3 AC-4 AC-6 AC-21(b) SC-7 SC-7(3)",
+        "fix_text": "For directions on how to fix this issue, please consult the AWS Security Hub Foundational Security Best Practices documentation.\nhttps://docs.aws.amazon.com/console/securityhub/S3.2/remediation",
+        "impact": "0.5",
+        "profile_name": "AWS Security Finding Format",
+        "profile_shasum": "7a54e62e4326166cd6eba7a73a9b887cec5d0eef872295f205ba7be251ec6d68",
+        "status": [
+          "passed"
+        ],
+        "message": [
+          "PASS -- Resources: [Type: AwsS3Bucket, Id: arn:aws:s3:::example-bucket-123456789123-us-east-1, Partition: aws, Region: us-east-1]\n"
+        ],
+        "control_status": "NotAFinding",
+        "finding_details": "All Automated tests passed for the control \n\n PASS -- Resources: [Type: AwsS3Bucket, Id: arn:aws:s3:::example-bucket-123456789123-us-east-1, Partition: aws, Region: us-east-1]\n"
+      }
+    },
+    "no_impact": {},
+    "skipped": {},
+    "error": {}
+  },
+  "status": {
+    "compliance": 50,
+    "passed": {
+      "critical": 0,
+      "high": 0,
+      "medium": 1,
+      "low": 0,
+      "total": 1
+    },
+    "failed": {
+      "critical": 0,
+      "high": 0,
+      "medium": 1,
+      "low": 0,
+      "total": 1
+    },
+    "skipped": {
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "total": 0
+    },
+    "error": {
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "total": 0
+    },
+    "no_impact": {
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "none": 0,
+      "total": 0
+    }
+  }
+}
