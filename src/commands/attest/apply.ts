@@ -25,40 +25,43 @@ export default class ApplyAttestation extends BaseCommand<typeof ApplyAttestatio
   async run() {
     const { flags } = await this.parse(ApplyAttestation);
 
-    const attestations: Attestation[] = [];
     const executions: Record<string, ExecJSON.Execution> = {};
 
-    for (const inputFile of flags.input) {
+    const attestationGroups = await Promise.all(flags.input.map(async (inputFile): Promise<Attestation[]> => {
+      const inputContents = fs.readFileSync(inputFile);
       let inputData;
       try {
-        inputData = JSON.parse(fs.readFileSync(inputFile, 'utf8'));
-        if (Array.isArray(inputData) && inputData.length > 0 && get(inputData, '[0].control_id')) {
-          // We have an attestations JSON
-          attestations.push(...inputData);
-        } else if (Array.isArray(get(inputData, 'plugins.inspec-reporter-json-hdf.attestations'))) {
-          // We have a legacy Inspec Tools attestations file
-          attestations.push(...get(inputData, 'plugins.inspec-reporter-json-hdf.attestations'));
-        } else if ('profiles' in inputData) {
-          // We have an execution file
-          executions[basename(inputFile)] = inputData;
-        } else {
-          // Unknown file
-          console.error(`Unknown input file: ${inputFile}`);
-          process.exit(1);
-        }
+        inputData = JSON.parse(inputContents.toString('utf8'));
       } catch {
-        inputData = fs.readFileSync(inputFile, 'utf8');
         if (inputFile.toLowerCase().endsWith('xlsx')) {
           // We have a spreadsheet
-          attestations.push(...(await parseXLSXAttestations(fs.readFileSync(inputFile, null))));
-        } else if (inputFile.toLowerCase().endsWith('yml') || inputFile.toLowerCase().endsWith('yaml')) {
-          // We have a YAML
-          attestations.push(...yaml.parse(inputData));
-        } else {
-          throw new Error(`Unknown input file: ${inputFile}`);
+          return parseXLSXAttestations(inputContents);
         }
+        if (inputFile.toLowerCase().endsWith('yml') || inputFile.toLowerCase().endsWith('yaml')) {
+          // We have a YAML
+          return [...yaml.parse(inputContents.toString('utf8'))];
+        }
+        throw new Error(`Unknown input file: ${inputFile}`);
       }
-    }
+
+      if (Array.isArray(inputData) && inputData.length > 0 && get(inputData, '[0].control_id')) {
+        // We have an attestations JSON
+        return inputData;
+      }
+      if (Array.isArray(get(inputData, 'plugins.inspec-reporter-json-hdf.attestations'))) {
+        // We have a legacy Inspec Tools attestations file
+        return get(inputData, 'plugins.inspec-reporter-json-hdf.attestations');
+      }
+      if (inputData !== null && typeof inputData === 'object' && 'profiles' in inputData) {
+        // We have an execution file
+        executions[basename(inputFile)] = inputData;
+        return [];
+      }
+      console.error(`Unknown input file: ${inputFile}`);
+      process.exit(1);
+    }));
+    // Apply overlapping attestations in the order the input files were supplied.
+    const attestations = attestationGroups.flat();
 
     if (Object.entries(executions).length > 1 && !fs.existsSync(flags.output)) {
       fs.mkdirSync(flags.output);

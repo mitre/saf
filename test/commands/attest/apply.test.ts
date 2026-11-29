@@ -64,6 +64,22 @@ describe('Test attest apply', () => {
     );
   });
 
+  it('Successfully applies overlapping XLSX and JSON attestations in input order', async () => {
+    await runAndValidate(
+      [
+        'attest apply',
+        '-i',
+        path.resolve('./test/sample_data/attestations/rhel8_sample_oneOfEachControlStatus.json'),
+        path.resolve('./test/sample_data/attestations/attestations_xlsxFormat.xlsx'),
+        path.resolve('./test/sample_data/attestations/attestations_mixedJsonFormat.json'),
+        '-o',
+        `${tmpobj.name}/rhel8_attestations_mixedOutput.json`,
+      ],
+      `${tmpobj.name}/rhel8_attestations_mixedOutput.json`,
+      path.resolve('./test/sample_data/attestations/rhel8_sample_oneOfEachControlStatus_mixed_output.json'),
+    );
+  });
+
   it('Successfully applies a YAML attestations file', async () => {
     await runAndValidate(
       [
