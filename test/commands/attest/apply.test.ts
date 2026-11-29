@@ -2,7 +2,7 @@ import { runCommand } from '@oclif/test';
 import fs from 'fs';
 import path from 'path';
 import tmp from 'tmp';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { omitHDFChangingFields } from '../utils';
 
 const readAndParseJSON = (filePath: fs.PathOrFileDescriptor) => {
@@ -33,6 +33,22 @@ describe('Test attest apply', () => {
     expect(omitHDFChangingFields(output)).to.eql(omitHDFChangingFields(expected));
     expect(stderr).to.be.empty.equal('');
   };
+
+  it('Reports the first invalid input', { concurrent: false }, async () => {
+    using exit = vi.spyOn(process, 'exit').mockImplementation(() => {
+      throw new Error('Unexpected process exit');
+    });
+    const { stderr } = await runCommand([
+      'attest apply',
+      '-i',
+      `"${path.join(tmpobj.name, 'missing.json')}"`,
+      `"${path.resolve('./test/sample_data/inspec/json/rhel-7-v3r7-mini-sample-profile.json')}"`,
+      '-o',
+      `"${path.join(tmpobj.name, 'invalid-input-output.json')}"`,
+    ]);
+    expect(stderr).to.include('ENOENT');
+    expect(exit).not.toHaveBeenCalled();
+  });
 
   it('Successfully applies a JSON attestations file', async () => {
     await runAndValidate(

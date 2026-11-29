@@ -28,7 +28,8 @@ export default class ApplyAttestation extends BaseCommand<typeof ApplyAttestatio
 
     const executions: Record<string, ExecJSON.Execution> = {};
 
-    const attestationGroups = await Promise.all(flags.input.map(async (inputFile): Promise<Attestation[]> => {
+    // Read inputs in order so the first failure stops processing.
+    const attestationGroups = await Array.fromAsync(flags.input, async (inputFile): Promise<Attestation[]> => {
       const inputContents = fs.readFileSync(inputFile);
       let inputData;
       try {
@@ -60,8 +61,7 @@ export default class ApplyAttestation extends BaseCommand<typeof ApplyAttestatio
       }
       console.error(`Unknown input file: ${inputFile}`);
       process.exit(1);
-    }));
-    // Apply overlapping attestations in the order the input files were supplied.
+    });
     const attestations = attestationGroups.flat();
 
     if (Object.entries(executions).length > 1 && !fs.existsSync(flags.output)) {
