@@ -18,9 +18,30 @@ describe('Test spreadsheet2inspec_stub', () => {
       `${tmpobj.name}/Ubuntu`,
       '--format',
       'disa',
+      '-c',
+      'ubuntu',
     ]);
-    const fileCount = fs.readdirSync(`${tmpobj.name}/Ubuntu/controls/`).length;
-    expect(fileCount).to.eql(194);
+    const controlFiles = fs.readdirSync(`${tmpobj.name}/Ubuntu/controls/`);
+    expect(controlFiles).toHaveLength(194);
+    expect(controlFiles.every(file => file.startsWith('ubuntu-'))).toBe(true);
+  });
+
+  it('generates an XLSX control with a prefixed filename and Ruby ID', async () => {
+    const outputDir = path.join(tmpobj.name, 'CIS');
+    await runCommand<{ name: string }>([
+      'generate spreadsheet2inspec_stub',
+      '-i',
+      path.resolve('./test/sample_data/xlsx/input/cis-mini.xlsx'),
+      '-o',
+      outputDir,
+      '--format',
+      'cis',
+      '-c',
+      'cis',
+    ]);
+    const controlsDir = path.join(outputDir, 'controls');
+    expect(fs.readdirSync(controlsDir)).toEqual(['cis-1.1.rb']);
+    expect(fs.readFileSync(path.join(controlsDir, 'cis-1.1.rb'), 'utf8')).toContain('control "cis-1.1" do');
   });
 
   it('extracts only HTTP and HTTPS references and joins wrapped URLs', async () => {
