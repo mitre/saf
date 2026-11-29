@@ -198,7 +198,7 @@ async function processPrompt() {
         }
 
         const [authority] = input.slice(url.protocol.length + 2).split('/', 1);
-        const hasInvalidCharacters = [...input].some(character => character <= ' ' || character.trim() === '' || '\\?#'.includes(character));
+        const hasInvalidCharacters = [...input].some(character => character <= ' ' || character.trim() === '' || String.raw`\?#`.includes(character));
         return !hasInvalidCharacters && authority && !authority.includes('@') ? true : invalidUrl;
       },
     }),
