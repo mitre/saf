@@ -19,7 +19,7 @@ failed:
     max: 51
   low:
     max: 3
-  total: 54
+  total: "54"
 skipped:
   critical:
     max: 0

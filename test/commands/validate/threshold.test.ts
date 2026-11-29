@@ -31,6 +31,24 @@ describe('Test validate threshold', { concurrent: false }, () => {
       expect(stderr).to.equal('Error: failed.total: Threshold not met. Number of received total failed controls (55) is not equal to your set threshold for the number of failed controls (54)\n');
     });
 
+    it('Validate threshold test - Triple Overlay Fractional Exact Count', async () => {
+      const previousExitCode = process.exitCode;
+      try {
+        const { stdout, stderr } = await runCommand<{ name: string }>([
+          'validate threshold',
+          '-i',
+          path.resolve('./test/sample_data/HDF/input/triple_overlay_profile_example.json'),
+          '--templateFile',
+          path.resolve('./test/sample_data/thresholds/triple_overlay_profile_example.json.counts.bad.exact-format.yml'),
+        ]);
+        expect(stdout).to.equal('');
+        expect(stderr).to.equal('Error: passed.total: Expected a non-negative safe integer.\n');
+        expect(process.exitCode).to.equal(1);
+      } finally {
+        process.exitCode = previousExitCode;
+      }
+    });
+
     it('Validate threshold test - Triple Overlay Compliance', async () => {
       const { stdout, stderr } = await runCommand<{ name: string }>([
         'validate threshold',
