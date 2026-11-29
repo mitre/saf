@@ -27,7 +27,8 @@ export function calculateComplianceScoresForExecJSONs(execJSONs: Record<string, 
     const overallCompliance = calculateCompliance(overallStatusCounts);
     const existingCompliance = get(complianceScores, profileName) || [];
     existingCompliance.push(overallCompliance);
-    set(complianceScores, `["${profileName.replaceAll('"', String.raw`\"`)}"]`, existingCompliance);
+    const escapedProfileName = profileName.replaceAll('"', String.raw`\"`);
+    set(complianceScores, `["${escapedProfileName}"]`, existingCompliance);
   }
   return complianceScores;
 }
