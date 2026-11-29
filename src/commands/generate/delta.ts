@@ -619,7 +619,7 @@ export default class GenerateDelta extends BaseCommand<typeof GenerateDelta> {
     let logLevel: string;
 
     // Process variables
-    let existingProfile: any | null = null;
+    let existingProfile: Profile;
     let ovalDefinitions: any = {};
     let markDownFile = '';
     let outputProfileFolderPath = '';
@@ -706,14 +706,14 @@ export default class GenerateDelta extends BaseCommand<typeof GenerateDelta> {
           this.logThis(`  Loaded ${inspecJsonFile} as Profile JSON/Execution JSON`, 'debug');
         } else {
           this.saveLogs(`  ERROR: An InSpec Profile JSON file was not provided ${inspecJsonFile}`);
-          await this.exitAfterDelay();
+          return this.exitAfterDelay();
         }
       } catch (error: any) {
         const message = error.code === 'ENOENT'
           ? `  ERROR: File (entity) not found: ${inspecJsonFile}.\n  Run the --help command for more information on expected input files.`
           : `  ERROR: Unable to process Input execution/profile JSON ${inspecJsonFile}\n  ${error}`;
         this.saveLogs(message);
-        await this.exitAfterDelay();
+        return this.exitAfterDelay();
       }
     } else {
       // Shorten the controls directory to show the 'controls' directory and its parent
@@ -944,7 +944,7 @@ export default class GenerateDelta extends BaseCommand<typeof GenerateDelta> {
     //       For this UC, it is best to run the update_controls4delta where the
     //       controls are update with values provided by the xccdf benchmark.
     this.logThis('Executing the Delta process...', 'info');
-    if (existingProfile && xccdfContent) {
+    if (xccdfContent) {
       let updatedResult: UpdatedProfileReturn | undefined;
       this.logThis(`  Processing XCCDF Benchmark file: ${xccdfXmlFile} using ${idType} id.`, 'debug');
       const idTypes = ['rule', 'group', 'cis', 'version'];
@@ -1040,15 +1040,8 @@ export default class GenerateDelta extends BaseCommand<typeof GenerateDelta> {
         await this.exitAfterDelay();
       }
     } else {
-      if (!existingProfile) {
-        this.logThis('  ERROR: Could not generate delta because the existingProfile variable was not satisfied.', 'error');
-        this.logger.error('\nDelta Process failed\n');
-      }
-
-      if (!xccdfContent) {
-        this.logThis('  ERROR: Could not generate delta because the xccdfContent variable was not satisfied.', 'error');
-        this.logger.error('\nDelta Process failed\n');
-      }
+      this.logThis('  ERROR: Could not generate delta because the xccdfContent variable was not satisfied.', 'error');
+      this.logger.error('\nDelta Process failed\n');
     }
   }
 
