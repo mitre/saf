@@ -142,15 +142,20 @@ describe('Test generate delta command', { concurrent: false }, () => {
   });
 
   // should process delta using the fuzzy logic
-  it('should generate the correct number of controls using fuzzy logic to match and map controls', async () => {
+  it('should generate the correct number of controls using fuzzy logic to match and map controls', async ({ onTestFinished }) => {
+    const tempWorkspace = tmp.dirSync({
+      unsafeCleanup: true,
+      ...(process.platform === 'win32' && { tmpdir: process.cwd() }),
+    });
+    onTestFinished(tempWorkspace.removeCallback);
     const fixtureDir = path.resolve('./test/sample_data/inspec/json/profile_and_controls');
-    const profileDir = path.join(tmpobj.name, 'mapping-input');
+    const profileDir = path.join(tempWorkspace.name, 'mapping-input');
     const controlsDir = path.join(profileDir, 'controls');
-    const outputDir = path.join(tmpobj.name, 'mapping-output');
+    const outputDir = path.join(tempWorkspace.name, 'mapping-output');
     fs.cpSync(path.join(fixtureDir, 'windows_server_2019_v1r3_mini_controls'), controlsDir, { recursive: true });
     fs.copyFileSync(path.join(fixtureDir, 'inspec.yml'), path.join(profileDir, 'inspec.yml'));
 
-    const { stdout } = await runCommand<{ name: string }>([
+    const { error, stdout } = await runCommand<{ name: string }>([
       'generate delta',
       '-J',
       path.join(fixtureDir, 'Windows_Server_2019_v1r3_mini-profile.json'),
@@ -159,11 +164,12 @@ describe('Test generate delta command', { concurrent: false }, () => {
       '-X',
       path.resolve('./test/sample_data/xccdf/stigs/Windows_Server_2022_V2R1_mini-sample-xccdf.xml'),
       '-o',
-      outputDir,
+      `"${outputDir}"`,
       '-M',
       '-c',
-      controlsDir,
+      `"${controlsDir}"`,
     ]);
+    expect(error, stdout).toBeUndefined();
     expect(stdout).to.include('Total Controls Available for Delta:  5');
     expect(stdout).to.include('Total Controls Found on XCCDF:  5');
     expect(stdout).to.include('Match Controls:  5');
