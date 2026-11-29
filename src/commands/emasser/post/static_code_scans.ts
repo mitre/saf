@@ -8,7 +8,6 @@ import type {
 } from '@mitre/emass_client/dist/api';
 import { Command, Flags } from '@oclif/core';
 import { colorize } from 'json-colorizer';
-import _ from 'lodash';
 import isPlainObject from 'lodash/isPlainObject';
 import { ApiConnection } from '../../../utils/emasser/api_connection';
 import { outputFormat } from '../../../utils/emasser/output_formatter';
@@ -26,11 +25,17 @@ Generates a JSON string based on the provided action.
 */
 function getAllJsonExamples(action: string): string {
   if (action === 'add') {
-    return JSON.stringify(_.merge({}, getJsonExamples('scan_findings-application'), getJsonExamples('scan_findings-applicationFindings')));
+    return JSON.stringify({
+      ...getJsonExamples('scan_findings-application'),
+      ...getJsonExamples('scan_findings-applicationFindings'),
+    });
   }
 
   if (action === 'clear') {
-    return JSON.stringify(_.merge({}, getJsonExamples('scan_findings-application'), getJsonExamples('scan_findings-clearFindings')));
+    return JSON.stringify({
+      ...getJsonExamples('scan_findings-application'),
+      ...getJsonExamples('scan_findings-clearFindings'),
+    });
   }
 
   return '';
