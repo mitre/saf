@@ -18,7 +18,6 @@ import fse from 'fs-extra';
 import fileSelector from 'inquirer-file-selector';
 import isString from 'lodash/isString';
 import tmp from 'tmp';
-import type winston from 'winston';
 import type { Logger } from 'winston';
 import {
   applyRequirementFirstPipeline,
@@ -130,20 +129,6 @@ export default class GenerateDelta extends BaseCommand<typeof GenerateDelta> {
     },
   ];
 
-  // Statistics variables
-  static logger: winston.Logger;
-  static match = 0;
-  static noMatch = 0;
-  static dupMatch = 0;
-  static posMisMatch = 0;
-  static newXccdfControl = 0;
-  static oldControlsLength = 0;
-  static newControlsLength = 0;
-  // Populated by mapControls when runMapControls is on. Consumed by
-  // the delta.json write site to persist per-control match decisions
-  // alongside the text diff. Empty array when mapControls did not run.
-  static links: LinkRecord[] = [];
-
   /**
   Emit the per-link match-method log line. Kept separate from
   tickMatchCounter so the output format can evolve independently of
@@ -181,31 +166,6 @@ export default class GenerateDelta extends BaseCommand<typeof GenerateDelta> {
     }
   }
 
-  /**
-  Advance the GenerateDelta static counters for a single link so the
-  end-of-run stats match reality.
-
-    match        -> primary link, high confidence
-    posMisMatch  -> primary link, lower confidence (still accepted)
-    dupMatch     -> related link (shares old body with an earlier primary)
-  */
-  private static tickMatchCounter(link: LinkRecord): void {
-    if (link.relationship === 'related') {
-      GenerateDelta.dupMatch++;
-      return;
-    }
-    // `potentialMismatch` is the single source of truth for "accepted
-    // primary but below the tier's strong-confidence threshold" — see
-    // isPotentialMismatch + TIER{2,3}_MISMATCH_THRESHOLD in
-    // delta_matching.ts. Reading the flag here keeps stats bookkeeping
-    // aligned with the tier definitions automatically.
-    if (link.potentialMismatch) {
-      GenerateDelta.posMisMatch++;
-    } else {
-      GenerateDelta.match++;
-    }
-  }
-
   private static findMatchingControl(controls: Control[], controlId: string): Control | undefined {
     // Control IDs can use V- or SV- prefixes. Match the full ID or its numeric part.
     const numericId = controlId.split('-')[1];
@@ -224,11 +184,51 @@ export default class GenerateDelta extends BaseCommand<typeof GenerateDelta> {
     return undefined;
   }
 
+  // Statistics variables
+  private match = 0;
+  private noMatch = 0;
+  private dupMatch = 0;
+  private posMisMatch = 0;
+  private newXccdfControl = 0;
+  private oldControlsLength = 0;
+  private newControlsLength = 0;
+  // Populated by mapControls when runMapControls is on. Consumed by
+  // the delta.json write site to persist per-control match decisions
+  // alongside the text diff. Empty array when mapControls did not run.
+  private links: LinkRecord[] = [];
+
+  private runLogger!: Logger;
+
   private readonly logger: Logger = createWinstonLogger({
     logFile: 'CliProcessOutput.log',
     plainText: true,
     alwaysPrintToConsole: true,
   });
+
+  /**
+  Advance the match counters for a single link so the
+  end-of-run stats match reality.
+
+    match        -> primary link, high confidence
+    posMisMatch  -> primary link, lower confidence (still accepted)
+    dupMatch     -> related link (shares old body with an earlier primary)
+  */
+  private tickMatchCounter(link: LinkRecord): void {
+    if (link.relationship === 'related') {
+      this.dupMatch++;
+      return;
+    }
+    // `potentialMismatch` is the single source of truth for "accepted
+    // primary but below the tier's strong-confidence threshold" — see
+    // isPotentialMismatch + TIER{2,3}_MISMATCH_THRESHOLD in
+    // delta_matching.ts. Reading the flag here keeps stats bookkeeping
+    // aligned with the tier definitions automatically.
+    if (link.potentialMismatch) {
+      this.posMisMatch++;
+    } else {
+      this.match++;
+    }
+  }
 
   /**
   Asynchronously prompts the user for various inputs and selections to configure
@@ -519,23 +519,23 @@ export default class GenerateDelta extends BaseCommand<typeof GenerateDelta> {
       if (fs.lstatSync(xccdfXmlFile).isFile()) {
         // logger.debug(`Processing the ${xccdfXmlFile} XCCDF file`)
         if (path.extname(xccdfXmlFile) === '.zip') {
-          GenerateDelta.logger.debug('  Processing a XCCDF package (.zip)');
+          this.runLogger.debug('  Processing a XCCDF package (.zip)');
         } else {
-          GenerateDelta.logger.debug('  Processing a XCCDF file (.xml)');
+          this.runLogger.debug('  Processing a XCCDF file (.xml)');
           const inputFile = fs.readFileSync(xccdfXmlFile, 'utf8');
           const inputFirstLine = inputFile.split('\n').slice(0, 10).join('').toLowerCase();
           if (inputFirstLine.includes('xccdf')) {
-            GenerateDelta.logger.debug('  Valid XCCDF file provided');
+            this.runLogger.debug('  Valid XCCDF file provided');
           } else {
             const err = `  ERROR: Unable to load ${xccdfXmlFile} as a valid XCCDF`;
-            GenerateDelta.logger.error(err);
+            this.runLogger.error(err);
             this.logger.info(err);
             isXccdf = false;
           }
         }
       } else {
         const err = 'No benchmark (XCCDF) file/packages (.xml or .zip) was provided.';
-        GenerateDelta.logger.error(err);
+        this.runLogger.error(err);
         this.logger.info(err);
         isXccdf = false;
       }
@@ -549,7 +549,7 @@ export default class GenerateDelta extends BaseCommand<typeof GenerateDelta> {
       } else {
         message = `ERROR: An unexpected error occurred: ${getErrorMessage(error)}`;
       }
-      GenerateDelta.logger.error(message);
+      this.runLogger.error(message);
       this.logger.info(message);
       isXccdf = false;
     }
@@ -559,7 +559,7 @@ export default class GenerateDelta extends BaseCommand<typeof GenerateDelta> {
   private saveLogs(errorMsg: string) {
     const strArray = errorMsg.split('\n');
     for (const error of strArray) {
-      GenerateDelta.logger.error(error);
+      this.runLogger.error(error);
       this.logger.info(error.trim());
     }
   }
@@ -602,21 +602,8 @@ export default class GenerateDelta extends BaseCommand<typeof GenerateDelta> {
       this.error('\u{1B}[31mIf not interactive and -M is provided the inspecPath (-I) must be provided\u{1B}[0m');
     }
 
-    // Statics live for the process lifetime; explicitly reset them so that
-    // back-to-back invocations under `@oclif/test`'s runCommand (or any
-    // programmatic consumer) don't inherit counters / links from a prior
-    // run.
-    GenerateDelta.match = 0;
-    GenerateDelta.noMatch = 0;
-    GenerateDelta.dupMatch = 0;
-    GenerateDelta.posMisMatch = 0;
-    GenerateDelta.newXccdfControl = 0;
-    GenerateDelta.oldControlsLength = 0;
-    GenerateDelta.newControlsLength = 0;
-    GenerateDelta.links = [];
-
     // Set the log level to debug until we get the user selected level
-    GenerateDelta.logger = createWinstonLogger({ module: 'generate:delta', level: 'debug' });
+    this.runLogger = createWinstonLogger({ module: 'generate:delta', level: 'debug' });
 
     // Flag variables
     let inspecJsonFile: string;
@@ -638,10 +625,9 @@ export default class GenerateDelta extends BaseCommand<typeof GenerateDelta> {
     let outputProfileFolderPath = '';
     let mappedControls: any = {};
 
-    const thisLogger = GenerateDelta.logger;
-    thisLogger.warn('╔══════════════════════════════════════════════════════════════════════════════════════════════════════════════╗');
-    thisLogger.warn('║ saf generate delta is officially released - report any questions/bugs to https://github.com/mitre/saf/issues ║');
-    thisLogger.warn('╚══════════════════════════════════════════════════════════════════════════════════════════════════════════════╝');
+    this.runLogger.warn('╔══════════════════════════════════════════════════════════════════════════════════════════════════════════════╗');
+    this.runLogger.warn('║ saf generate delta is officially released - report any questions/bugs to https://github.com/mitre/saf/issues ║');
+    this.runLogger.warn('╚══════════════════════════════════════════════════════════════════════════════════════════════════════════════╝');
 
     this.logger.info('==================== Delta Process =====================');
     this.logger.info(`Date: ${new Date().toISOString()}`);
@@ -703,7 +689,7 @@ export default class GenerateDelta extends BaseCommand<typeof GenerateDelta> {
     }
 
     this.logger.info('\n');
-    GenerateDelta.logger.level = logLevel;
+    this.runLogger.level = logLevel;
 
     // -------------------------------------------------------------------------
     // Check if we have an InSpec json file, generate if not provided
@@ -963,7 +949,7 @@ export default class GenerateDelta extends BaseCommand<typeof GenerateDelta> {
       this.logThis(`  Processing XCCDF Benchmark file: ${xccdfXmlFile} using ${idType} id.`, 'debug');
       const idTypes = ['rule', 'group', 'cis', 'version'];
       if (idTypes.includes(idType)) {
-        updatedResult = updateProfileUsingXCCDF(existingProfile, xccdfContent, idType as 'cis' | 'version' | 'rule' | 'group', thisLogger, ovalDefinitions);
+        updatedResult = updateProfileUsingXCCDF(existingProfile, xccdfContent, idType as 'cis' | 'version' | 'rule' | 'group', this.runLogger, ovalDefinitions);
       } else {
         this.saveLogs(
           `  ERROR: Invalid ID Type: ${idType}. Check the --help command for the available ID Type options.`,
@@ -988,7 +974,7 @@ export default class GenerateDelta extends BaseCommand<typeof GenerateDelta> {
 
             // NOTE: Can use the getExistingDescribeFromControl(matchingControl)
             //       method from inspect-objects
-            const newControl = updateControl(matchingControl, control, thisLogger);
+            const newControl = updateControl(matchingControl, control, this.runLogger);
             this.logThis(`Writing updated control with code block for: ${control.id}.`, 'info');
             const controlFilename = safeFilename(`${basename(control.id)}.rb`);
             fs.writeFileSync(
@@ -1009,7 +995,7 @@ export default class GenerateDelta extends BaseCommand<typeof GenerateDelta> {
         this.logThis(`  Writing delta file for ${existingProfile.title}`, 'info');
         const deltaJsonPayload = buildDeltaJsonPayload({
           diff: updatedResult.diff,
-          links: GenerateDelta.links,
+          links: this.links,
         });
         fs.writeFileSync(
           resolveSafeChild(outputProfileFolderPath, 'delta.json'),
@@ -1024,13 +1010,13 @@ export default class GenerateDelta extends BaseCommand<typeof GenerateDelta> {
             const reportData = '## Map Controls\n'
               + JSON.stringify(mappedControls, null, 2)
               + `\nTotal Mapped Controls: ${Object.keys(mappedControls).length}\n\n`
-              + `Total Controls Available for Delta: ${GenerateDelta.oldControlsLength}\n`
-              + `     Total Controls Found on XCCDF: ${GenerateDelta.newControlsLength}\n`
-              + `                    Match Controls: ${GenerateDelta.match}\n`
-              + `        Possible Mismatch Controls: ${GenerateDelta.posMisMatch}\n`
-              + `            Related Match Controls: ${GenerateDelta.dupMatch}\n`
-              + `                 No Match Controls: ${GenerateDelta.noMatch}\n`
-              + `                New XCCDF Controls: ${GenerateDelta.newXccdfControl}\n\n`
+              + `Total Controls Available for Delta: ${this.oldControlsLength}\n`
+              + `     Total Controls Found on XCCDF: ${this.newControlsLength}\n`
+              + `                    Match Controls: ${this.match}\n`
+              + `        Possible Mismatch Controls: ${this.posMisMatch}\n`
+              + `            Related Match Controls: ${this.dupMatch}\n`
+              + `                 No Match Controls: ${this.noMatch}\n`
+              + `                New XCCDF Controls: ${this.newXccdfControl}\n\n`
               + 'Statistics Validation ------------------------------------------\n'
               + `Match + Mismatch + Related = Total Mapped Controls: ${this.getMappedStatisticsValidation(totalMappedControls, 'totalMapped')}\n`
               + `  Total Processed = Total XCCDF Controls: ${this.getMappedStatisticsValidation(totalMappedControls, 'totalProcessed')}\n\n`
@@ -1099,14 +1085,11 @@ export default class GenerateDelta extends BaseCommand<typeof GenerateDelta> {
     // controlMappings so downstream file-writing copies the old Ruby
     // body to every new control that shares the requirement.
     //
-    // Existing static counters on GenerateDelta are reused to keep the
-    // summary output format stable; `dupMatch` is repurposed to count
-    // `related` links (it used to count rejected duplicates in the
-    // former 1:1 model).
+    // `dupMatch` counts `related` links in the summary.
     const oldControls: Control[] = oldProfile.controls;
     const newControls: Control[] = newProfile.controls;
-    GenerateDelta.oldControlsLength = oldControls.length;
-    GenerateDelta.newControlsLength = newControls.length;
+    this.oldControlsLength = oldControls.length;
+    this.newControlsLength = newControls.length;
 
     const controlMappings: Record<string, string> = {};
 
@@ -1114,7 +1097,7 @@ export default class GenerateDelta extends BaseCommand<typeof GenerateDelta> {
     this.logger.info('Using requirement-first pipeline: SRG-ID blocking + CCI Jaccard tiebreak + vendor-prefix-normalized Fuse fallback\n');
 
     const links = applyRequirementFirstPipeline(oldProfile, newProfile);
-    GenerateDelta.links = links;
+    this.links = links;
 
     // Cheap lookup tables for per-link logging
     const oldById = new Map(oldControls.map(c => [c.id, c]));
@@ -1133,7 +1116,7 @@ export default class GenerateDelta extends BaseCommand<typeof GenerateDelta> {
         this.logger.info(`     New XCCDF Control:  ${newId}`);
         const srgSuffix = link.srg ? ` (SRG=${link.srg})` : '';
         this.logger.error(`    No Match Found for:  ${newId}${srgSuffix}\n`);
-        GenerateDelta.noMatch++;
+        this.noMatch++;
         continue;
       }
 
@@ -1150,7 +1133,7 @@ export default class GenerateDelta extends BaseCommand<typeof GenerateDelta> {
       }
 
       GenerateDelta.logMatchMethod(this.logger, link);
-      GenerateDelta.tickMatchCounter(link);
+      this.tickMatchCounter(link);
 
       this.logger.info(`  Best Match Candidate:  ${link.oldId} --> ${newId}\n`);
     }
@@ -1165,15 +1148,15 @@ export default class GenerateDelta extends BaseCommand<typeof GenerateDelta> {
     this.logger.info(`Total Mapped Controls:  ${totalMappedControls}\n`);
 
     this.logger.info('Control Counts ===========================');
-    this.logger.info(`Total Controls Available for Delta:  ${GenerateDelta.oldControlsLength}`);
-    this.logger.info(`     Total Controls Found on XCCDF:  ${GenerateDelta.newControlsLength}\n`);
+    this.logger.info(`Total Controls Available for Delta:  ${this.oldControlsLength}`);
+    this.logger.info(`     Total Controls Found on XCCDF:  ${this.newControlsLength}\n`);
 
     this.logger.info('Match Statistics =========================');
-    this.logger.info(`                    Match Controls:  ${GenerateDelta.match}`);
-    this.logger.info(`        Possible Mismatch Controls:  ${GenerateDelta.posMisMatch}`);
-    this.logger.info(`          Related Match Controls:  ${GenerateDelta.dupMatch}`);
-    this.logger.info(`                 No Match Controls:  ${GenerateDelta.noMatch}`);
-    this.logger.info(`                New XCCDF Controls:  ${GenerateDelta.newXccdfControl}\n`);
+    this.logger.info(`                    Match Controls:  ${this.match}`);
+    this.logger.info(`        Possible Mismatch Controls:  ${this.posMisMatch}`);
+    this.logger.info(`          Related Match Controls:  ${this.dupMatch}`);
+    this.logger.info(`                 No Match Controls:  ${this.noMatch}`);
+    this.logger.info(`                New XCCDF Controls:  ${this.newXccdfControl}\n`);
 
     this.logger.info('Statistics Validation =============================================');
     this.logger.info(`Match + Mismatch + Related = Total Mapped:  ${this.getMappedStatisticsValidation(totalMappedControls, 'totalMapped')}`);
@@ -1188,15 +1171,15 @@ export default class GenerateDelta extends BaseCommand<typeof GenerateDelta> {
     // primary). `newXccdfControl` is kept at 0 because the new pipeline
     // doesn't have a distinct "no Fuse candidate" bucket — those fall
     // into `noMatch`.
-    const match = GenerateDelta.match;
-    const misMatch = GenerateDelta.posMisMatch;
-    const related = GenerateDelta.dupMatch;
-    const noMatch = GenerateDelta.noMatch;
+    const match = this.match;
+    const misMatch = this.posMisMatch;
+    const related = this.dupMatch;
+    const noMatch = this.noMatch;
     const isMappedCountValid = (match + misMatch + related) === totalMappedControls;
-    const isProcessedCountValid = (totalMappedControls + noMatch) === GenerateDelta.newControlsLength;
+    const isProcessedCountValid = (totalMappedControls + noMatch) === this.newControlsLength;
     return statValidation === 'totalMapped'
       ? `(${match}+${misMatch}+${related}=${totalMappedControls}) ${isMappedCountValid}`
-      : `(${totalMappedControls}+${noMatch}=${GenerateDelta.newControlsLength}) ${isProcessedCountValid}`;
+      : `(${totalMappedControls}+${noMatch}=${this.newControlsLength}) ${isProcessedCountValid}`;
   }
 
   requiredFlagsProvided(flags: any): boolean {
@@ -1359,22 +1342,22 @@ export default class GenerateDelta extends BaseCommand<typeof GenerateDelta> {
   logThis(logMsg: string, logLevel: string) {
     switch (logLevel) {
       case 'info': {
-        GenerateDelta.logger.info(logMsg);
+        this.runLogger.info(logMsg);
         this.logger.info(logMsg);
         break;
       }
       case 'debug': {
-        GenerateDelta.logger.debug(logMsg);
+        this.runLogger.debug(logMsg);
         this.logger.info(logMsg);
         break;
       }
       case 'error': {
-        GenerateDelta.logger.error(logMsg);
+        this.runLogger.error(logMsg);
         this.logger.error(logMsg);
         break;
       }
       default: {
-        GenerateDelta.logger.warn(logMsg);
+        this.runLogger.warn(logMsg);
         this.logger.warn(logMsg);
         break;
       }
