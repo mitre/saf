@@ -102,7 +102,7 @@ export default class GenerateCKLMetadata extends BaseCommand<typeof GenerateCKLM
   }
 
   private async promptForProfile() {
-    const profile = {
+    return {
       name: await input({
         message: 'What is the benchmark name? (Must match the profile name listed in HDF):',
       }),
@@ -126,14 +126,21 @@ export default class GenerateCKLMetadata extends BaseCommand<typeof GenerateCKLM
       }),
       showCalendar: await confirm({ message: 'Show the calendar?', default: true }),
     };
-    const shouldAddProfile = await confirm({ message: 'Do you want to add another profile?', default: false });
-    return { profile, shouldAddProfile };
   }
 
   private async* promptForProfiles() {
-    // The caller stops iterating when the user declines another profile.
+    let shouldAddProfile = true;
+    const promptForNextProfile = async () => {
+      const profile = await this.promptForProfile();
+      shouldAddProfile = await confirm({ message: 'Do you want to add another profile?', default: false });
+      return profile;
+    };
+
     while (true) {
-      yield this.promptForProfile();
+      yield promptForNextProfile();
+      if (!shouldAddProfile) {
+        return;
+      }
     }
   }
 
@@ -156,15 +163,7 @@ export default class GenerateCKLMetadata extends BaseCommand<typeof GenerateCKLM
     this.logger.info('Please fill in the following fields to the best of your ability, if you do not have a value, please leave the field empty.');
 
     // Collect the "profiles" metadata information
-    const profiles = [];
-    for await (const { profile, shouldAddProfile } of this.promptForProfiles()) {
-      profiles.push(profile);
-      if (!shouldAddProfile) {
-        break;
-      }
-    }
-
-    interactiveValues.profiles = profiles;
+    interactiveValues.profiles = await Array.fromAsync(this.promptForProfiles());
 
     // Collect the "assets" metadata information
     const assets: {
