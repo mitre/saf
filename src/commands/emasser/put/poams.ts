@@ -4,7 +4,7 @@ import { POAMApi } from '@mitre/emass_client';
 import type { MilestonesRequiredPutMilestonesInner as MilestonesRequiredPut } from '@mitre/emass_client/dist/api';
 import { Command, Flags } from '@oclif/core';
 import { colorize } from 'json-colorizer';
-import _ from 'lodash';
+import isPlainObject from 'lodash/isPlainObject';
 import some from 'lodash/some';
 import { ApiConnection } from '../../../utils/emasser/api_connection';
 import { outputFormat } from '../../../utils/emasser/output_formatter';
@@ -559,8 +559,8 @@ export default class EmasserPutPoams extends Command {
       if (Array.isArray(data)) {
         // Generate the put request object based on business logic
         requestBodyArray.push(...data.map(dataObject => generateBodyObj(dataObject)));
-      } else if (data !== null && _.isObject(data)) {
-        const dataObject: Poams = data;
+      } else if (isPlainObject(data)) {
+        const dataObject = data as Poams;
         // Generate the put request object based on business logic
         requestBodyArray.push(generateBodyObj(dataObject));
       } else {

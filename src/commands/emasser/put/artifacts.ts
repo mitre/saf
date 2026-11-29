@@ -4,7 +4,7 @@ import { ArtifactsApi } from '@mitre/emass_client';
 import type { ArtifactsResponseGetDataInner as Artifacts } from '@mitre/emass_client/dist/api';
 import { Command, Flags } from '@oclif/core';
 import { colorize } from 'json-colorizer';
-import _ from 'lodash';
+import isPlainObject from 'lodash/isPlainObject';
 import { ApiConnection } from '../../../utils/emasser/api_connection';
 import { outputFormat } from '../../../utils/emasser/output_formatter';
 import { displayError, getFlagsForEndpoint, getJsonExamples, printRedMsg } from '../../../utils/emasser/utilities';
@@ -135,8 +135,8 @@ export default class EmasserPutArtifacts extends Command {
       if (Array.isArray(data)) {
         // Generate the PUT request object based on business logic
         requestBodyArray.push(...data.map(dataObject => generateBodyObj(dataObject)));
-      } else if (data !== null && _.isObject(data)) {
-        const dataObject: Artifacts = data;
+      } else if (isPlainObject(data)) {
+        const dataObject = data as Artifacts;
         // Generate the PUT request object based on business logic
         requestBodyArray.push(generateBodyObj(dataObject));
       } else {

@@ -1,6 +1,7 @@
 import fs from 'fs';
 import { Flags } from '@oclif/core';
 import get from 'lodash/get';
+import isPlainObject from 'lodash/isPlainObject';
 import type { ExecJSON } from 'inspecjs';
 import { addAttestationToHDF, parseXLSXAttestations, type Attestation } from '@mitre/hdf-converters';
 import yaml from 'yaml';
@@ -52,7 +53,7 @@ export default class ApplyAttestation extends BaseCommand<typeof ApplyAttestatio
         // We have a legacy Inspec Tools attestations file
         return get(inputData, 'plugins.inspec-reporter-json-hdf.attestations');
       }
-      if (inputData !== null && typeof inputData === 'object' && 'profiles' in inputData) {
+      if (isPlainObject(inputData) && 'profiles' in inputData) {
         // We have an execution file
         executions[basename(inputFile)] = inputData;
         return [];

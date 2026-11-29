@@ -234,11 +234,11 @@ Checks if the given object is a valid CloudResource.
 @returns True if the object is a CloudResource, false otherwise.
 */
 function isValidCloudResource(obj: unknown): obj is CloudResource {
-  if (typeof obj !== 'object' || obj === null) {
+  if (!isPlainObject(obj)) {
     return false;
   }
   const requiredFields = ['provider', 'resourceId', 'resourceName', 'resourceType', 'complianceResults'];
-  return requiredFields.every(field => Object.hasOwn(obj, field));
+  return requiredFields.every(field => Object.hasOwn(obj as object, field));
 }
 
 const CMD_HELP = 'saf emasser post cloud_resources -h or --help';

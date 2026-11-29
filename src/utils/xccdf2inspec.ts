@@ -1,4 +1,5 @@
 import { XMLParser } from 'fast-xml-parser';
+import isPlainObject from 'lodash/isPlainObject';
 import isString from 'lodash/isString';
 import type { InSpecControl } from '../types/inspec';
 
@@ -120,7 +121,7 @@ export function inspecControlToRubyCode(control: InSpecControl, lineLength?: num
 
   for (const [tag, value] of Object.entries(control.tags)) {
     if (value) {
-      if (typeof value === 'object') {
+      if (Array.isArray(value) || isPlainObject(value)) {
         if (Array.isArray(value) && isString(value[0])) {
           result += `  tag ${tag}: ${JSON.stringify(value)}\n`;
         } else {

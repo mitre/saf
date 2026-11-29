@@ -3,7 +3,7 @@ import { readFile } from 'fs/promises';
 import { SoftwareBaselineApi } from '@mitre/emass_client';
 import { Command, Flags } from '@oclif/core';
 import { colorize } from 'json-colorizer';
-import _ from 'lodash';
+import isPlainObject from 'lodash/isPlainObject';
 import { ApiConnection } from '../../../utils/emasser/api_connection';
 import { outputFormat } from '../../../utils/emasser/output_formatter';
 import { displayError, getFlagsForEndpoint, getJsonExamples, printRedMsg } from '../../../utils/emasser/utilities';
@@ -380,7 +380,7 @@ export default class EmasserSoftwareBaseline extends Command {
       if (Array.isArray(data)) {
         // Generate the post request object based on business logic
         requestBodyArray.push(...data.map(dataObject => generateBodyObj(dataObject)));
-      } else if (_.isObject(data)) {
+      } else if (isPlainObject(data)) {
         const dataObject: Software = data;
         // Generate the post request object based on business logic
         requestBodyArray.push(generateBodyObj(dataObject));
