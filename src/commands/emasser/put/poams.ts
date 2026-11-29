@@ -461,16 +461,16 @@ function processBusinessLogic(bodyObject: Poams, dataObj: Poams): void {
 
   // POC checks: If any poc information is provided all POC fields are required
   let missingFields = '';
-  if ((_.get(dataObj, 'pocFirstName') === undefined)) {
+  if (dataObj.pocFirstName === undefined) {
     missingFields = 'pocFirstName';
   }
-  if ((_.get(dataObj, 'pocLastName') === undefined)) {
+  if (dataObj.pocLastName === undefined) {
     missingFields += (missingFields === '') ? 'pocLastName' : ', pocLastName';
   }
-  if ((_.get(dataObj, 'pocEmail') === undefined)) {
+  if (dataObj.pocEmail === undefined) {
     missingFields += (missingFields === '') ? 'pocEmail' : ', pocEmail';
   }
-  if ((_.get(dataObj, 'pocPhoneNumber') === undefined)) {
+  if (dataObj.pocPhoneNumber === undefined) {
     missingFields += (missingFields === '') ? 'pocPhoneNumber' : ', pocPhoneNumber';
   }
   const totalPocMissingFields = missingFields.split(',').length;
