@@ -221,13 +221,9 @@ function addOptionalFields(bodyObject: ContainerResource, dataObj: ContainerReso
     bodyObject.podName = dataObj.podName;
   }
 
-  // Add optional tags objects if available
-  if (dataObj.tags && isPlainObject(dataObj.tags)) {
-    const tagsObj: Tags = {};
-    for (const key of Object.keys(dataObj.tags)) {
-      tagsObj[key] = dataObj.tags?.[key]; // Ensure type safety
-    }
-    bodyObject.tags = tagsObj;
+  if (isPlainObject(dataObj.tags)) {
+    bodyObject.tags = {};
+    Object.assign(bodyObject.tags, dataObj.tags);
   }
 
   const benchmarksArray: Benchmarks[] = [];
