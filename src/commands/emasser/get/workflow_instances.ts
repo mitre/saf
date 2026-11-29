@@ -28,7 +28,7 @@ export default class EmasserGetWorkflowInstances extends Command {
   //       the available arguments with associate description.
   // Only args.name is used, there is, it contains the argument listed by the user.
   // Example: If the user uses the command (saf emasser get workflow_instances byInstanceId), args.name is set to byInstanceId
-  static args = {
+  static readonly args = {
     name: Args.string({ name: 'name', required: false, hidden: true }),
     all: Args.string({ name: 'all', description: 'Retrieves all workflow instances in a site', required: false }),
     byInstanceId: Args.string({ name: 'byInstanceId', description: 'Retrieves workflow(s) instance by ID', required: false }),
