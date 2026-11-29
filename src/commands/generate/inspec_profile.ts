@@ -3,7 +3,7 @@ import path from 'path';
 import { processOVAL, processXCCDF, type Profile } from '@mitre/inspec-objects';
 import { Flags } from '@oclif/core';
 import { XMLParser } from 'fast-xml-parser';
-import _ from 'lodash';
+import get from 'lodash/get';
 import type { Logger } from 'winston';
 import type { InSpecMetadata, InspecReadme } from '../../types/inspec';
 import { basename, resolveSafeChild, safeFilename } from '../../utils/global';
@@ -89,14 +89,14 @@ export default class InspecProfile extends BaseCommand<typeof InspecProfile> {
       inspecTitle: '',
     };
 
-    const benchmarkTitle = _.get(_xmlDoc, 'Benchmark.title');
-    const stigVersion = _.get(_xmlDoc, 'Benchmark.version');
+    const benchmarkTitle = get(_xmlDoc, 'Benchmark.title');
+    const stigVersion = get(_xmlDoc, 'Benchmark.version');
     const plainTextObj = _xmlDoc.Benchmark['plain-text'];
 
     // releaseInfoObj is in the form of:
     // {"#text":"Release: 1 Benchmark Date: 24 Jul 2024","@_id":"release-info"}
     const releaseInfoObj = Array.isArray(plainTextObj)
-      ? _.find(plainTextObj, { '@_id': 'release-info' })
+      ? plainTextObj.find(entry => entry?.['@_id'] === 'release-info')
       : plainTextObj;
 
     // stigRelDate is in the form of: ["Release"," 1 Benchmark Date"," 24 Jul 2024"]
@@ -137,9 +137,9 @@ export default class InspecProfile extends BaseCommand<typeof InspecProfile> {
       inspecTitle: '',
     };
 
-    const benchmarkTitle = _.get(_xmlDoc, 'xccdf:Benchmark.xccdf:title.#text');
-    const cisVersion = _.get(_xmlDoc, 'xccdf:Benchmark.xccdf:version');
-    const cisDate = _.get(_xmlDoc, 'xccdf:Benchmark.xccdf:status.@_date');
+    const benchmarkTitle = get(_xmlDoc, 'xccdf:Benchmark.xccdf:title.#text');
+    const cisVersion = get(_xmlDoc, 'xccdf:Benchmark.xccdf:version');
+    const cisDate = get(_xmlDoc, 'xccdf:Benchmark.xccdf:status.@_date');
 
     readmeObj.profileName = benchmarkTitle.replaceAll(' ', '-').toLowerCase();
     readmeObj.profileShortName = benchmarkTitle.replace('Benchmark', '').trim();
@@ -933,10 +933,10 @@ kitchen.local.ec2.yml
     };
     const xmlDoc = new XMLParser(options).parse(xccdf);
     let outDir: string;
-    const isSTIG = (_.get(xmlDoc, 'xccdf:Benchmark.xccdf:title.#text') === undefined);
+    const isSTIG = (get(xmlDoc, 'xccdf:Benchmark.xccdf:title.#text') === undefined);
     logger.info(`Processing Benchmark Type: ${(isSTIG) ? 'STIG' : 'CIS'}`);
     if (flags.output === 'profile') {
-      const benchmarkTitle = isSTIG ? _.get(xmlDoc, 'Benchmark.title') : _.get(xmlDoc, 'xccdf:Benchmark.xccdf:title.#text');
+      const benchmarkTitle = isSTIG ? get(xmlDoc, 'Benchmark.title') : get(xmlDoc, 'xccdf:Benchmark.xccdf:title.#text');
       outDir = (benchmarkTitle === undefined)
         ? flags.output
         : safeFilename(benchmarkTitle.replace('Security Technical Implementation Guide', 'stig-baseline').replaceAll(' ', '-').toLowerCase());

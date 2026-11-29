@@ -4,7 +4,11 @@ import { CciNistMappingData } from '@mitre/hdf-converters';
 import { Flags } from '@oclif/core';
 import { parse } from 'csv-parse/sync';
 import { LinkifyIt } from 'linkify-it';
-import _ from 'lodash';
+import get from 'lodash/get';
+import isNumber from 'lodash/isNumber';
+import isString from 'lodash/isString';
+import set from 'lodash/set';
+import startCase from 'lodash/startCase';
 import XlsxPopulate from 'xlsx-populate';
 import YAML from 'yaml';
 import CISNistMappings from '../../resources/cis2nist.json';
@@ -62,7 +66,7 @@ export default class Spreadsheet2HDF extends BaseCommand<typeof Spreadsheet2HDF>
 
   // Extract CIS controls from control.tags.cis_controls (as string) into
   matchCISControls(control: Partial<InSpecControl>, flags: Record<string, any>): Partial<InSpecControl> {
-    if (flags.format === 'cis' && control.tags?.cis_controls && _.isString(control.tags.cis_controls)) {
+    if (flags.format === 'cis' && control.tags?.cis_controls && isString(control.tags.cis_controls)) {
       // Match standard CIS benchmark XLSX spreadsheets
       // CIS controls are a string before they are parsed
       let cisControlMatches: RegExpMatchArray | null = /CONTROL:v(\d) (\d+)\.?(\d*)/.exec((control.tags.cis_controls));
@@ -72,7 +76,7 @@ export default class Spreadsheet2HDF extends BaseCommand<typeof Spreadsheet2HDF>
         for (const cisControlMatch of cisControlMatches) {
           const [revision, cisControl] = cisControlMatch.split(' ');
           const controlRevision = revision.split('CONTROL:v')[1];
-          const existingControls = _.get(mappedCISControlsByVersion, controlRevision) || [];
+          const existingControls = get(mappedCISControlsByVersion, controlRevision) || [];
           existingControls.push(cisControl);
           mappedCISControlsByVersion[controlRevision] = existingControls;
         }
@@ -93,11 +97,11 @@ export default class Spreadsheet2HDF extends BaseCommand<typeof Spreadsheet2HDF>
           for (const cisControlMatch of cisControlMatches) {
             const [revision, cisControl] = cisControlMatch.replace(/\r?\n/, '').split(' ');
             if (revision === 'v7' && Object.hasOwn(CISNistMappings, cisControl)) {
-              control.tags?.nist?.push(_.get(CISNistMappings, cisControl));
+              control.tags?.nist?.push(get(CISNistMappings, cisControl));
             }
 
             const revisionNumber = revision.replace('v', '');
-            const existingControls = _.get(mappedCISControlsByVersion, revisionNumber) || [];
+            const existingControls = get(mappedCISControlsByVersion, revisionNumber) || [];
             existingControls.push(cisControl);
             mappedCISControlsByVersion[revisionNumber] = existingControls;
           }
@@ -193,7 +197,7 @@ export default class Spreadsheet2HDF extends BaseCommand<typeof Spreadsheet2HDF>
     for (const [key, value] of Object.entries(profileInfo)) {
       // Filter out any undefined values and omit summary and title
       if (value && key !== 'summary' && key !== 'summary') {
-        readableMetadata[_.startCase(key)] = value;
+        readableMetadata[startCase(key)] = value;
       }
     }
     fs.writeFileSync(resolveSafeChild(flags.output, 'README.md'), `# ${profileInfo.name}\n${profileInfo.summary}\n---\n${YAML.stringify(readableMetadata)}`);
@@ -215,9 +219,9 @@ export default class Spreadsheet2HDF extends BaseCommand<typeof Spreadsheet2HDF>
         const mappedRecords = extractedData.slice(1).map((row) => {
           const mappedRecord: Record<string, string> = {};
           for (const [index, cellValue] of row.entries()) {
-            if (_.isString(cellValue)) {
+            if (isString(cellValue)) {
               mappedRecord[headers[index]] = cellValue;
-            } else if (_.isNumber(cellValue)) {
+            } else if (isNumber(cellValue)) {
               mappedRecord[headers[index]] = cellValue.toString();
             }
           }
@@ -243,13 +247,9 @@ export default class Spreadsheet2HDF extends BaseCommand<typeof Spreadsheet2HDF>
             };
             for (const mapping of Object.entries(mappings)) {
               if (mapping[0] === 'id' && flags.controlNamePrefix) {
-                _.set(
-                  newControl,
-                  mapping[0].toLowerCase().replace('desc.', 'descs.'),
-                  `${flags.controlNamePrefix ? flags.controlNamePrefix + '-' : ''}${extractValueViaPathOrNumber(mapping[0], mapping[1], record)}`,
-                );
+                newControl.id = `${flags.controlNamePrefix}-${extractValueViaPathOrNumber(mapping[0], mapping[1], record)}`;
               } else {
-                _.set(
+                set(
                   newControl,
                   mapping[0].toLowerCase().replace('desc.', 'descs.'),
                   extractValueViaPathOrNumber(mapping[0], mapping[1], record),
@@ -300,13 +300,13 @@ export default class Spreadsheet2HDF extends BaseCommand<typeof Spreadsheet2HDF>
           if (mapping[0] === 'id') {
             const value = extractValueViaPathOrNumber(mapping[0], mapping[1], record);
             if (value) {
-              _.set(newControl, mapping[0], `${flags.controlNamePrefix ? flags.controlNamePrefix + '-' : ''}${value}`);
+              newControl.id = `${flags.controlNamePrefix ? flags.controlNamePrefix + '-' : ''}${value}`;
             } else {
               console.error(`Control at index ${index} has no mapped control ID... skipping`);
               shouldSkipControlDueToError = true;
             }
           } else {
-            _.set(newControl, mapping[0].toLowerCase().replace('desc.', 'descs.'), extractValueViaPathOrNumber(mapping[0], mapping[1], record));
+            set(newControl, mapping[0].toLowerCase().replace('desc.', 'descs.'), extractValueViaPathOrNumber(mapping[0], mapping[1], record));
           }
         }
         if (shouldSkipControlDueToError) {
@@ -317,7 +317,7 @@ export default class Spreadsheet2HDF extends BaseCommand<typeof Spreadsheet2HDF>
           newControl.tags.nist = [];
           for (const cci of newControl.tags.cci) {
             if (Object.hasOwn(CciNistMappingData.data, cci)) {
-              newControl.tags?.nist?.push(_.get(CciNistMappingData.data, cci));
+              newControl.tags?.nist?.push(get(CciNistMappingData.data, cci));
             }
           }
         }
