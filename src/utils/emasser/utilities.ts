@@ -1741,7 +1741,7 @@ This function checks if the specified directory exists, and if not, it creates t
 It then writes the provided data to a file within that directory. If an error occurs during
 the file writing process, an error message is logged to the console.
 */
-export function saveFile(dir: string, filename: string, data: any): void {
+export function saveFile(dir: string, filename: string, data: string): void {
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir);
   }
