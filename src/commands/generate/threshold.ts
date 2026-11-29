@@ -32,10 +32,15 @@ export default class GenerateThreshold extends BaseCommand<typeof GenerateThresh
     const overallCompliance = calculateCompliance(overallStatusCounts);
 
     // Overall compliance counts
-    const thresholds: ThresholdValues = {
+    const thresholds: Required<ThresholdValues> = {
       compliance: flags.exact
         ? { min: overallCompliance, max: overallCompliance }
         : { min: overallCompliance },
+      passed: {},
+      failed: {},
+      skipped: {},
+      error: {},
+      no_impact: {},
     };
 
     // Severity counts
@@ -51,11 +56,11 @@ export default class GenerateThreshold extends BaseCommand<typeof GenerateThresh
     }
 
     // Total counts
-    (thresholds.passed ??= {}).total = { min: overallStatusCounts.Passed };
-    (thresholds.failed ??= {}).total = { max: overallStatusCounts.Failed };
-    (thresholds.skipped ??= {}).total = { max: overallStatusCounts['Not Reviewed'] };
-    (thresholds.error ??= {}).total = { max: overallStatusCounts['Profile Error'] };
-    (thresholds.no_impact ??= {}).total = { max: overallStatusCounts['Not Applicable'] };
+    thresholds.passed.total = { min: overallStatusCounts.Passed };
+    thresholds.failed.total = { max: overallStatusCounts.Failed };
+    thresholds.skipped.total = { max: overallStatusCounts['Not Reviewed'] };
+    thresholds.error.total = { max: overallStatusCounts['Profile Error'] };
+    thresholds.no_impact.total = { max: overallStatusCounts['Not Applicable'] };
 
     // Expected control ID status and severity
     if (flags.generateControlIds) {
