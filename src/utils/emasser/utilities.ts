@@ -1,4 +1,5 @@
 import fs from 'fs';
+import type { PacGetWorkflowEnum, TestResultsGetComplianceStatusEnum } from '@mitre/emass_client/dist/api';
 import { Flags } from '@oclif/core';
 import type { BooleanFlag, OptionFlag } from '@oclif/core/interfaces';
 import { colorize } from 'json-colorizer';
@@ -63,7 +64,7 @@ export type FlagOptions = {
   testDate?: OptionFlag<string>;
   description?: OptionFlag<string | any>;
   artifactDescription?: OptionFlag<string | any>;
-  complianceStatus?: OptionFlag<string | any>;
+  complianceStatus?: OptionFlag<TestResultsGetComplianceStatusEnum>;
   scheduledCompletionDate?: OptionFlag<string | any>;
   orgId?: OptionFlag<number>;
   pageSize?: OptionFlag<number | undefined>;
@@ -82,7 +83,7 @@ export type FlagOptions = {
   lastReviewDate?: OptionFlag<string | any>;
   controlAcronym?: OptionFlag<string | any>;
   comments?: OptionFlag<string | any>;
-  workflow?: OptionFlag<string | any>;
+  workflow?: OptionFlag<PacGetWorkflowEnum>;
   name?: OptionFlag<string | any>;
 };
 
@@ -321,7 +322,12 @@ export function getFlagsForEndpoint(argv: string[]): FlagOptions {
             testedBy: Flags.string({ char: 'b', description: 'The person that conducted the test (Last Name, First)', required: true }),
             testDate: Flags.string({ char: 't', description: 'The date test was conducted, Unix time format', required: true }),
             description: Flags.string({ char: 'd', description: 'The description of test result. 4000 Characters', required: true }),
-            complianceStatus: Flags.string({ char: 'S', description: 'The compliance status of the test result', options: ['Compliant', 'Non-Compliant', 'Not Applicable'], required: true }),
+            complianceStatus: Flags.custom<TestResultsGetComplianceStatusEnum>()({
+              char: 'S',
+              description: 'The compliance status of the test result',
+              options: ['Compliant', 'Non-Compliant', 'Not Applicable'] satisfies TestResultsGetComplianceStatusEnum[],
+              required: true,
+            }),
           };
           break;
         }
@@ -359,7 +365,12 @@ export function getFlagsForEndpoint(argv: string[]): FlagOptions {
         case 'pac': {
           flagObj = {
             systemId: Flags.integer({ char: 's', description: 'The system identification number', required: true }),
-            workflow: Flags.string({ char: 'w', description: 'The appropriate workflow', options: ['Assess and Authorize', 'Assess Only', 'Security Plan Approval'], required: true }),
+            workflow: Flags.custom<PacGetWorkflowEnum>()({
+              char: 'w',
+              description: 'The appropriate workflow',
+              options: ['Assess and Authorize', 'Assess Only', 'Security Plan Approval'] satisfies PacGetWorkflowEnum[],
+              required: true,
+            }),
             name: Flags.string({ char: 'n', description: 'The control package name', required: true }),
             comments: Flags.string({ char: 'c', description: 'The control approval chain comments', required: true }),
           };

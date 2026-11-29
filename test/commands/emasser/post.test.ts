@@ -13,7 +13,9 @@ import {
   HardwareBaselineApi,
   SoftwareBaselineApi,
 } from '@mitre/emass_client';
+import { Parser } from '@oclif/core';
 import { describe, expect, it } from 'vitest';
+import { getFlagsForEndpoint } from '../../../src/utils/emasser/utilities';
 import { getErrorMessage } from '../../../src/utils/global';
 import { InitMockServer } from './mock.server';
 
@@ -21,6 +23,32 @@ describe('Test eMASSer API CLI (POST) commands', () => {
   const mocServer = new InitMockServer();
   let responseDataObj: Map<string, unknown>;
   const testOk = { status: 200, statusText: 'OK' };
+
+  it('accepts supported workflow and complianceStatus flags and rejects unsupported values', async () => {
+    const cases = [
+      {
+        endpoint: 'pac',
+        flag: 'workflow',
+        args: ['--systemId', '123', '--name', 'Example', '--comments', 'Example'],
+        choices: ['Assess and Authorize', 'Assess Only', 'Security Plan Approval'],
+      },
+      {
+        endpoint: 'test_results',
+        flag: 'complianceStatus',
+        args: ['--systemId', '123', '--assessmentProcedure', 'AC-1.1', '--testedBy', 'Example', '--testDate', '1700000000', '--description', 'Example'],
+        choices: ['Compliant', 'Non-Compliant', 'Not Applicable'],
+      },
+    ];
+
+    await Promise.all(cases.map(async ({ endpoint, flag, args, choices }) => {
+      const parse = (value: string) => Parser.parse([...args, `--${flag}`, value], {
+        flags: getFlagsForEndpoint(['post', endpoint]),
+      });
+      const results = await Promise.all(choices.map(choice => parse(choice)));
+      expect(results.map(({ flags }) => flags[flag])).toEqual(choices);
+      await expect(parse('unsupported')).rejects.toThrow(`--${flag}=unsupported`);
+    }));
+  });
 
   it('Successfully tested endpoint - Artifacts', async () => {
     const artifactApi = new ArtifactsApi(mocServer.configuration, mocServer.basePath, mocServer.axiosInstances);
