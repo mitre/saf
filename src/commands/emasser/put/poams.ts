@@ -5,6 +5,7 @@ import type { MilestonesRequiredPutMilestonesInner as MilestonesRequiredPut } fr
 import { Command, Flags } from '@oclif/core';
 import { colorize } from 'json-colorizer';
 import _ from 'lodash';
+import some from 'lodash/some';
 import { ApiConnection } from '../../../utils/emasser/api_connection';
 import { outputFormat } from '../../../utils/emasser/output_formatter';
 import { displayError, getFlagsForEndpoint, getJsonExamples, printHelpMsg, printRedMsg } from '../../../utils/emasser/utilities';
@@ -395,7 +396,7 @@ function processBusinessLogic(bodyObject: Poams, dataObj: Poams): void {
         process.exit(1);
       // If we have a milestone, ensure the required fields are provided.
       }
-      if (!(_.some(dataObj.milestones, 'description')) || !(_.some(dataObj.milestones, 'scheduledCompletionDate'))) {
+      if (!some(dataObj.milestones, 'description') || !some(dataObj.milestones, 'scheduledCompletionDate')) {
         printRedMsg('Milestone object requires the following fields:');
         printRedMsg('    "milestones": [{"description": "The milestone description", "scheduledCompletionDate": Unix date format }], ');
         process.exit(1);
