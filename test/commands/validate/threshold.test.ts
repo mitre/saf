@@ -183,5 +183,17 @@ describe('Test validate threshold', { concurrent: false }, () => {
       expect(stdout).to.equal('');
       expect(stderr).to.equal('Error: failed.medium.min: Threshold not met. Number of received total failed controls (87) is less than your set threshold for the number of failed controls (97)\n');
     });
+
+    it('Validate threshold test - Inline thresholds with one pair of braces', async () => {
+      const { stdout, stderr } = await runCommand<{ name: string }>([
+        'validate threshold',
+        '-i',
+        path.resolve('./test/sample_data/HDF/input/triple_overlay_profile_example.json'),
+        '--templateInline',
+        '"{compliance.min: 99, failed.total.max: 100}"',
+      ]);
+      expect(stdout).to.equal('');
+      expect(stderr).to.equal('Error: Overall compliance minimum was not satisfied\n');
+    });
   });
 });

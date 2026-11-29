@@ -31,7 +31,9 @@ function parseInlineThresholds(template: string): ThresholdValues {
   const values: Record<string, number> = {};
   for (const entry of template.split(',')) {
     const pair = entry.trim();
-    const unbraced = pair.startsWith('{') && pair.endsWith('}') ? pair.slice(1, -1) : pair;
+    const start = pair.startsWith('{') ? 1 : 0;
+    const end = pair.endsWith('}') ? -1 : pair.length;
+    const unbraced = pair.slice(start, end);
     const [name, ...parts] = unbraced.split(':');
     const key = name.trim();
     const value = parts.join(':').trim();
