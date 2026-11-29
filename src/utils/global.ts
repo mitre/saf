@@ -8,7 +8,9 @@ import appRootPath from 'app-root-path';
 import axios from 'axios';
 import { getInstalledPathSync } from 'get-installed-path';
 import type { AnyProfile, ContextualizedEvaluation, ExecJSON } from 'inspecjs';
-import _ from 'lodash';
+import get from 'lodash/get';
+import isNumber from 'lodash/isNumber';
+import isString from 'lodash/isString';
 import sanitize from 'sanitize-filename';
 
 export type SpreadsheetTypes = 'cis' | 'disa' | 'general';
@@ -222,23 +224,22 @@ It uses a path or number (`pathOrNumber`) to perform the extraction.
 
 export function extractValueViaPathOrNumber(typeOfPathOrNumber: string, pathOrNumber: string | string[] | number, data: Record<string, any>): any {
   // Maps paths from mapping file to target value
-  if (_.isString(pathOrNumber)) {
-    return arrayNeededPaths(typeOfPathOrNumber, _.get(data, pathOrNumber));
+  if (isString(pathOrNumber)) {
+    return arrayNeededPaths(typeOfPathOrNumber, get(data, pathOrNumber));
   }
 
   if (Array.isArray(pathOrNumber)) {
-    // const foundPath = pathOrNumber.find(item => _.get(data, item)) || 'Field Not Defined'
-    const foundPath = pathOrNumber.find(item => _.get(data, item)) ?? 'Field Not Defined';
-    return arrayNeededPaths(typeOfPathOrNumber, _.get(data, foundPath));
+    const foundPath = pathOrNumber.find(item => get(data, item)) ?? 'Field Not Defined';
+    return arrayNeededPaths(typeOfPathOrNumber, get(data, foundPath));
   }
 
-  if (_.isNumber(pathOrNumber)) {
+  if (isNumber(pathOrNumber)) {
     return pathOrNumber.valueOf();
   }
 }
 
 type ExtendedContextualizedEvaluation = {
-  profiles?: AnyProfile[]; // change this line
+  profiles?: AnyProfile[];
 } & ContextualizedEvaluation;
 
 /**
@@ -262,10 +263,8 @@ The `getProfileInfo` function retrieves and formats profile information from a g
                   If a piece of information is not available, it is not included in the string.
                   If the evaluation data or profile data is not available, it returns an empty string.
 */
-// export function getProfileInfo(evaluation: ContextualizedEvaluation, fileName: string): string {
 export function getProfileInfo(evaluation: ExtendedContextualizedEvaluation, fileName: string): string {
   let result = '';
-  // const profile: ExecJSONProfile = _.get(evaluation, 'data.profiles[0]')
   const profile: AnyProfile | undefined = evaluation?.profiles ? evaluation.profiles[0] : undefined;
 
   if (!evaluation || !profile) {
@@ -332,7 +331,7 @@ export function getDescription(
       (description: ExecJSON.ControlDescription) =>
         description.label.toLowerCase() === key,
     )?.data
-    : _.get(descriptions, key);
+    : get(descriptions, key);
 }
 
 /**
@@ -438,7 +437,7 @@ export function extractFileFromZip(zipPath: string, fileName: string): [Buffer |
     const zip = new AdmZip(zipPath);
     const zipEntries = zip.getEntries();
 
-    // Look for the file (it will cycle trough all files to include sub-folders)
+    // Look for the file (it will cycle through all files to include sub-folders)
     for (const entry of zipEntries) {
       if (entry.entryName.endsWith(fileName)) {
         // Returns file content as a Buffer and file name

@@ -1,6 +1,5 @@
 import { format } from 'util';
 import { type Command, Help } from '@oclif/core';
-import _ from 'lodash';
 
 /**
 A wrapper around process.stdout and process.stderr that allows us to mock out the streams for testing.
@@ -67,17 +66,17 @@ export default class MyHelpClass extends Help {
       this.log(summary + '\n');
     }
 
-    const hasArgs = _.has(command.args, 'name');
-    if (hasArgs) {
+    const { args } = command;
+    if (args && Object.hasOwn(args, 'name')) {
       const argNamesMap = new Map<string, string>();
-      _.forOwn(command.args, (value, key) => {
+      for (const [key, arg] of Object.entries(args)) {
         if (key === 'name') {
-          return;
+          continue;
         }
 
-        const argName = _.get(command.args[key], 'name');
+        const argName = arg.name;
         argNamesMap.set(argName.toUpperCase(), argName);
-      });
+      }
       this.logModify(argNamesMap, this.formatCommand(command));
     } else {
       this.log(this.formatCommand(command));

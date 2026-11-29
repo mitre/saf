@@ -1,11 +1,11 @@
 import type { ExecJSON } from 'inspecjs';
-import _ from 'lodash';
+import omit from 'lodash/omit';
 
 export function omitHDFChangingFields(
   input: Partial<ExecJSON.Execution> & { profiles: ExecJSON.Profile[] },
 ) {
   return {
-    ..._.omit(input, ['version', 'platform.release', 'profiles[0].sha256', 'profiles[0].version']),
+    ...omit(input, ['version', 'platform.release', 'profiles[0].sha256', 'profiles[0].version']),
     profiles: input.profiles.map((profile) => {
       return {
         ...profile,
@@ -13,11 +13,11 @@ export function omitHDFChangingFields(
           return {
             ...control,
             attestation_data: {
-              ..._.omit(control.attestation_data, 'updated'),
+              ...omit(control.attestation_data, 'updated'),
             },
             results: control.results.map((result) => {
               return {
-                ..._.omit(result, 'start_time'),
+                ...omit(result, 'start_time'),
                 message: result.message?.replaceAll(/Updated:.*\n/g, ''),
               };
             }),

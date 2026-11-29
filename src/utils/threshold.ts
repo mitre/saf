@@ -1,5 +1,6 @@
 import type { ContextualizedControl, ContextualizedProfile, ControlStatus, ExecJSON, HDFControlSegment, Severity } from 'inspecjs';
-import _ from 'lodash';
+import get from 'lodash/get';
+import set from 'lodash/set';
 import type { StatusHash, ThresholdValues } from '../types/threshold';
 
 export const severityTargetsObject = {
@@ -193,8 +194,8 @@ export function getControlIdMap(profile: ContextualizedProfile, thresholds?: Thr
     const control = c.root;
     const severity = c.root.hdf.severity;
     const path = `${reverseStatusName(control.hdf.status)}.${severity}.controls`;
-    const existingData = (_.get(thresholds, path) as string[]) || [];
-    _.set(thresholds, path, [...existingData, control.data.id]);
+    const existingData: string[] = get(thresholds, path) || [];
+    set(thresholds, path, [...existingData, control.data.id]);
   }
 
   return thresholds;

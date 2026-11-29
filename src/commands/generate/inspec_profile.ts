@@ -933,7 +933,7 @@ kitchen.local.ec2.yml
     };
     const xmlDoc = new XMLParser(options).parse(xccdf);
     let outDir: string;
-    const isSTIG = (get(xmlDoc, 'xccdf:Benchmark.xccdf:title.#text') === undefined);
+    const isSTIG = get(xmlDoc, 'xccdf:Benchmark.xccdf:title.#text') === undefined;
     logger.info(`Processing Benchmark Type: ${(isSTIG) ? 'STIG' : 'CIS'}`);
     if (flags.output === 'profile') {
       const benchmarkTitle = isSTIG ? get(xmlDoc, 'Benchmark.title') : get(xmlDoc, 'xccdf:Benchmark.xccdf:title.#text');
