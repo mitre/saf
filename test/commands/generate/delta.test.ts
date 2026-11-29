@@ -143,19 +143,26 @@ describe('Test generate delta command', { concurrent: false }, () => {
 
   // should process delta using the fuzzy logic
   it('should generate the correct number of controls using fuzzy logic to match and map controls', async () => {
+    const fixtureDir = path.resolve('./test/sample_data/inspec/json/profile_and_controls');
+    const profileDir = path.join(tmpobj.name, 'mapping-input');
+    const controlsDir = path.join(profileDir, 'controls');
+    const outputDir = path.join(tmpobj.name, 'mapping-output');
+    fs.cpSync(path.join(fixtureDir, 'windows_server_2019_v1r3_mini_controls'), controlsDir, { recursive: true });
+    fs.copyFileSync(path.join(fixtureDir, 'inspec.yml'), path.join(profileDir, 'inspec.yml'));
+
     const { stdout } = await runCommand<{ name: string }>([
       'generate delta',
       '-J',
-      path.resolve('./test/sample_data/inspec/json/profile_and_controls/Windows_Server_2019_v1r3_mini-profile.json'),
+      path.join(fixtureDir, 'Windows_Server_2019_v1r3_mini-profile.json'),
       '-I',
       'cinc-auditor',
       '-X',
       path.resolve('./test/sample_data/xccdf/stigs/Windows_Server_2022_V2R1_mini-sample-xccdf.xml'),
       '-o',
-      tmpobj.name,
+      outputDir,
       '-M',
       '-c',
-      path.resolve('./test/sample_data/inspec/json/profile_and_controls/windows_server_2019_v1r3_mini_controls/'),
+      controlsDir,
     ]);
     expect(stdout).to.include('Total Controls Available for Delta:  5');
     expect(stdout).to.include('Total Controls Found on XCCDF:  5');
@@ -165,5 +172,9 @@ describe('Test generate delta command', { concurrent: false }, () => {
     expect(stdout).to.include('Best Match Candidate:  V-93205 --> SV-254240');
     expect(stdout).to.include('Best Match Candidate:  V-93207 --> SV-254241');
     expect(stdout).to.include('Best Match Candidate:  V-93461 --> SV-254242');
+
+    const delta = JSON.parse(fs.readFileSync(path.join(outputDir, 'delta.json'), 'utf8'));
+    const expectedLinks = JSON.parse(fs.readFileSync(path.join(fixtureDir, 'Windows_Server_2019_to_2022_mini-expected-links.json'), 'utf8'));
+    expect(delta.links).toMatchObject(expectedLinks);
   });
 });
