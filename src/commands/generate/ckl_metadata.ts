@@ -101,6 +101,42 @@ export default class GenerateCKLMetadata extends BaseCommand<typeof GenerateCKLM
     return interactiveValues;
   }
 
+  private async promptForProfile() {
+    const profile = {
+      name: await input({
+        message: 'What is the benchmark name? (Must match the profile name listed in HDF):',
+      }),
+      title: await input({
+        message: 'What is the benchmark title?:',
+      }),
+      version: await number({
+        message: 'What is the benchmark version?:',
+        default: 1,
+      }),
+      releasenumber: await number({
+        message: 'What is the benchmark release number?:',
+        default: 1,
+      }),
+      releasedate: await input({
+        message: 'What is the benchmark release date (dd mmm yyyy)?:',
+        default: '01 Jan 2025',
+        validate(input: string) {
+          return /^\d{2} \w{3} \d{4}$/.test(input) ? true : 'Please enter a date in the format dd mmm yyyy';
+        },
+      }),
+      showCalendar: await confirm({ message: 'Show the calendar?', default: true }),
+    };
+    const shouldAddProfile = await confirm({ message: 'Do you want to add another profile?', default: false });
+    return { profile, shouldAddProfile };
+  }
+
+  private async* promptForProfiles() {
+    // The caller stops iterating when the user declines another profile.
+    while (true) {
+      yield this.promptForProfile();
+    }
+  }
+
   /**
   Collects metadata information necessary for generating a checklist
   used by the "saf convert hdf2ckl" command.
@@ -120,42 +156,12 @@ export default class GenerateCKLMetadata extends BaseCommand<typeof GenerateCKLM
     this.logger.info('Please fill in the following fields to the best of your ability, if you do not have a value, please leave the field empty.');
 
     // Collect the "profiles" metadata information
-    let shouldAddProfile = true;
-    const profiles: {
-      name: string | undefined;
-      title: string | undefined;
-      version: number | undefined;
-      releasenumber: number | undefined;
-      releasedate: string | undefined;
-      showCalendar: boolean;
-    }[] = [];
-    while (shouldAddProfile) {
-      const profile = {
-        name: await input({
-          message: 'What is the benchmark name? (Must match the profile name listed in HDF):',
-        }),
-        title: await input({
-          message: 'What is the benchmark title?:',
-        }),
-        version: await number({
-          message: 'What is the benchmark version?:',
-          default: 1,
-        }),
-        releasenumber: await number({
-          message: 'What is the benchmark release number?:',
-          default: 1,
-        }),
-        releasedate: await input({
-          message: 'What is the benchmark release date (dd mmm yyyy)?:',
-          default: '01 Jan 2025',
-          validate(input: string) {
-            return /^\d{2} \w{3} \d{4}$/.test(input) ? true : 'Please enter a date in the format dd mmm yyyy';
-          },
-        }),
-        showCalendar: await confirm({ message: 'Show the calendar?', default: true }),
-      };
+    const profiles = [];
+    for await (const { profile, shouldAddProfile } of this.promptForProfiles()) {
       profiles.push(profile);
-      shouldAddProfile = await confirm({ message: 'Do you want to add another profile?', default: false });
+      if (!shouldAddProfile) {
+        break;
+      }
     }
 
     interactiveValues.profiles = profiles;
