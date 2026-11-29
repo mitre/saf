@@ -410,7 +410,7 @@ export default class GenerateUpdateControls extends BaseCommand<typeof GenerateU
           const control = (flags.controlPrefix === 'V')
             ? (/^V-\d+/.exec(value))?.toString()
             : (/^SV-\d+/.exec(value))?.toString();
-          return (control === undefined) ? '' : control;
+          return control ?? '';
         }).find(Boolean);
         // If there isn't a legacy tag, use the XCCDF Id (see note above)
         if (controlId === '') {
