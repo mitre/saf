@@ -36,7 +36,7 @@ export default class ApplyAttestation extends BaseCommand<typeof ApplyAttestatio
       } catch {
         if (inputFile.toLowerCase().endsWith('xlsx')) {
           // We have a spreadsheet
-          return parseXLSXAttestations(inputContents);
+          return await parseXLSXAttestations(inputContents);
         }
         if (inputFile.toLowerCase().endsWith('yml') || inputFile.toLowerCase().endsWith('yaml')) {
           // We have a YAML
