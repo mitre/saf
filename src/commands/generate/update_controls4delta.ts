@@ -442,7 +442,7 @@ export default class GenerateUpdateControls extends BaseCommand<typeof GenerateU
     for (const control of inspecProfile.controls) {
       if (control.tags.nist) {
         // Remove any previously added Rev versions to the nist tags
-        const index = control.tags.nist.findIndex(value => /Rev_[0-9]/g.test(value));
+        const index = control.tags.nist.findIndex(value => /Rev_\d/g.test(value));
         if (index !== -1) {
           const badNistTag = control.tags.nist.splice(index, 1);
           logger.debug(`  Removed invalid tags.nist Rev version: ${badNistTag.join(',')}`);
