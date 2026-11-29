@@ -115,9 +115,6 @@ export default class GenerateUpdateControls extends BaseCommand<typeof GenerateU
     }),
   };
 
-  // Class common variables
-  static backupDir = '';
-
   private static isXccdfFile(xccdfXmlFile: string, logger: Logger): boolean {
     let isXccdf = true;
     try {
@@ -164,12 +161,12 @@ export default class GenerateUpdateControls extends BaseCommand<typeof GenerateU
     return controlData;
   }
 
-  private static saveControl(filePath: string, newXCCDFControlNumber: string, currentControlNumber: string, updatedControl: string, shouldBackUpControls: boolean, shouldRenameControl: boolean) {
+  private static saveControl(filePath: string, newXCCDFControlNumber: string, currentControlNumber: string, updatedControl: string, backupDir: string | undefined, shouldRenameControl: boolean) {
     const newFileName = resolveSafeChild(path.dirname(filePath), safeFilename(`${basename(newXCCDFControlNumber)}.rb`));
 
     // Move processed (old) control to oldControls folder
-    if (shouldBackUpControls) {
-      const destFilePath = resolveSafeChild(this.backupDir, safeFilename(`${basename(currentControlNumber)}.rb`));
+    if (backupDir) {
+      const destFilePath = resolveSafeChild(backupDir, safeFilename(`${basename(currentControlNumber)}.rb`));
       if (shouldRenameControl) {
         fs.renameSync(filePath, destFilePath);
       } else {
@@ -202,7 +199,7 @@ export default class GenerateUpdateControls extends BaseCommand<typeof GenerateU
     logger.warn('║ Profile controls are formatted using Rubocop  ║');
     logger.warn('╚═══════════════════════════════════════════════╝');
 
-    GenerateUpdateControls.backupDir = path.join(path.dirname(flags.controlsDir), 'oldControls');
+    const backupDir = flags.backupControls ? path.join(path.dirname(flags.controlsDir), 'oldControls') : undefined;
 
     // User-facing CLI output + file log. Writes to CliProcessOutput.log
     // (same sink the legacy saveProcessLogData defaulted to).
@@ -276,14 +273,14 @@ export default class GenerateUpdateControls extends BaseCommand<typeof GenerateU
         const files = await readdir(flags.controlsDir);
         if (files.length > 0) {
           logger.debug(`  Found ${files.length} Controls in the controls directory`);
-          if (flags.backupControls) {
+          if (backupDir) {
             // Create the backup directory inside the parent controls directory
 
-            if (fs.existsSync(GenerateUpdateControls.backupDir)) {
-              fs.rmSync(GenerateUpdateControls.backupDir, { recursive: true, force: true });
+            if (fs.existsSync(backupDir)) {
+              fs.rmSync(backupDir, { recursive: true, force: true });
             }
 
-            fs.mkdirSync(GenerateUpdateControls.backupDir);
+            fs.mkdirSync(backupDir);
           }
         } else {
           // The controls directory appears to be empty
@@ -521,7 +518,7 @@ export default class GenerateUpdateControls extends BaseCommand<typeof GenerateU
           logger.debug('  \u{1B}[32mUpdating Control metadata with XCCDF content\u{1B}[0m');
           updatedControl = baselineYControls.get(currentControlNumber);
           // Save file
-          GenerateUpdateControls.saveControl(currentFileFullPath, currentControlNumber, currentControlNumber, updatedControl, flags.backupControls, false);
+          GenerateUpdateControls.saveControl(currentFileFullPath, currentControlNumber, currentControlNumber, updatedControl, backupDir, false);
         }
 
       // FILE = LEGACY NUMBER (old control Id)
@@ -539,7 +536,7 @@ export default class GenerateUpdateControls extends BaseCommand<typeof GenerateU
           updatedControl = GenerateUpdateControls.getUpdatedControl(currentFileFullPath, currentControlNumber, newXCCDFControlNumber);
         }
 
-        GenerateUpdateControls.saveControl(currentFileFullPath, newXCCDFControlNumber, currentControlNumber, updatedControl, flags.backupControls, true);
+        GenerateUpdateControls.saveControl(currentFileFullPath, newXCCDFControlNumber, currentControlNumber, updatedControl, backupDir, true);
         processed++;
         controlsProcessedMap.set(newXCCDFControlNumber, 'processed');
 
