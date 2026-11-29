@@ -12,7 +12,6 @@ import { Flags } from '@oclif/core';
 import { ASFFResults as Mapper, INPUT_TYPES } from '@mitre/hdf-converters';
 import { NodeHttpHandler } from '@smithy/node-http-handler';
 import https from 'https';
-import _ from 'lodash';
 import { checkInput, checkSuffix, resolveSafeChild, safeFilename } from '../../utils/global';
 import { createWinstonLogger } from '../../utils/logging';
 import { BaseCommand } from '../../utils/oclif/base_command';
@@ -193,7 +192,7 @@ export default class ASFF2HDF extends BaseCommand<typeof ASFF2HDF> {
       while (isFirstPage || nextToken !== undefined) {
         isFirstPage = false;
         logger.debug(`Querying for NextToken: ${nextToken}`);
-        _.set(queryParams, 'NextToken', nextToken);
+        queryParams.NextToken = nextToken;
 
         const findingsResult = await client.getFindings(queryParams);
         logger.debug(
@@ -274,11 +273,11 @@ export default class ASFF2HDF extends BaseCommand<typeof ASFF2HDF> {
     const results = converter.toHdf();
 
     fs.mkdirSync(flags.output);
-    _.forOwn(results, (result, filename) => {
+    for (const [filename, result] of Object.entries(results)) {
       fs.writeFileSync(
         resolveSafeChild(flags.output, safeFilename(checkSuffix(filename))),
         JSON.stringify(result, null, 2),
       );
-    });
+    }
   }
 }
