@@ -189,7 +189,6 @@ export default class GenerateDelta extends BaseCommand<typeof GenerateDelta> {
   private noMatch = 0;
   private dupMatch = 0;
   private posMisMatch = 0;
-  private newXccdfControl = 0;
   private oldControlsLength = 0;
   private newControlsLength = 0;
   // Populated by mapControls when runMapControls is on. Consumed by
@@ -1015,8 +1014,7 @@ export default class GenerateDelta extends BaseCommand<typeof GenerateDelta> {
               + `                    Match Controls: ${this.match}\n`
               + `        Possible Mismatch Controls: ${this.posMisMatch}\n`
               + `            Related Match Controls: ${this.dupMatch}\n`
-              + `                 No Match Controls: ${this.noMatch}\n`
-              + `                New XCCDF Controls: ${this.newXccdfControl}\n\n`
+              + `                 No Match Controls: ${this.noMatch}\n\n`
               + 'Statistics Validation ------------------------------------------\n'
               + `Match + Mismatch + Related = Total Mapped Controls: ${this.getMappedStatisticsValidation(totalMappedControls, 'totalMapped')}\n`
               + `  Total Processed = Total XCCDF Controls: ${this.getMappedStatisticsValidation(totalMappedControls, 'totalProcessed')}\n\n`
@@ -1148,8 +1146,7 @@ export default class GenerateDelta extends BaseCommand<typeof GenerateDelta> {
     this.logger.info(`                    Match Controls:  ${this.match}`);
     this.logger.info(`        Possible Mismatch Controls:  ${this.posMisMatch}`);
     this.logger.info(`          Related Match Controls:  ${this.dupMatch}`);
-    this.logger.info(`                 No Match Controls:  ${this.noMatch}`);
-    this.logger.info(`                New XCCDF Controls:  ${this.newXccdfControl}\n`);
+    this.logger.info(`                 No Match Controls:  ${this.noMatch}\n`);
 
     this.logger.info('Statistics Validation =============================================');
     this.logger.info(`Match + Mismatch + Related = Total Mapped:  ${this.getMappedStatisticsValidation(totalMappedControls, 'totalMapped')}`);
@@ -1161,9 +1158,7 @@ export default class GenerateDelta extends BaseCommand<typeof GenerateDelta> {
   getMappedStatisticsValidation(totalMappedControls: number, statValidation: string): string {
     // In the requirement-first pipeline `dupMatch` counts `related` links,
     // which ARE included in controlMappings (they share a body with a
-    // primary). `newXccdfControl` is kept at 0 because the new pipeline
-    // doesn't have a distinct "no Fuse candidate" bucket — those fall
-    // into `noMatch`.
+    // primary).
     const match = this.match;
     const misMatch = this.posMisMatch;
     const related = this.dupMatch;
