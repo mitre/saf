@@ -24,7 +24,7 @@ import {
 const exactTotalPaths = new Set(['passed.total', 'failed.total', 'skipped.total', 'no_impact.total', 'error.total']);
 
 function parseExactCount(value: string): number {
-  return value.trim() === '' ? NaN : Number(value);
+  return value.trim() === '' ? Number.NaN : Number(value);
 }
 
 function parseInlineThresholds(template: string): ThresholdValues {
