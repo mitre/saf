@@ -8,7 +8,8 @@ import {
 import { FromHdfToAsffMapper as Mapper } from '@mitre/hdf-converters';
 import { Constraints, Flags } from '@oclif/core';
 import { NodeHttpHandler } from '@smithy/node-http-handler';
-import _ from 'lodash';
+import chunk from 'lodash/chunk';
+import get from 'lodash/get';
 import { basename, checkSuffix, resolveSafeChild, safeFilename } from '../../utils/global';
 import { BaseCommand } from '../../utils/oclif/base_command';
 
@@ -104,7 +105,7 @@ export default class HDF2ASFF extends BaseCommand<typeof HDF2ASFF> {
     ).toAsff();
 
     if (flags.output) {
-      const convertedSlices = _.chunk(converted, 100); // AWS doesn't allow uploading more than 100 findings at a time so we need to split them into chunks
+      const convertedSlices = chunk(converted, 100); // AWS doesn't allow uploading more than 100 findings at a time so we need to split them into chunks
       const outputFolder = flags.output.replace('.json', '') || 'asff-output';
       fs.mkdirSync(outputFolder);
       if (convertedSlices.length === 1) {
@@ -132,7 +133,7 @@ export default class HDF2ASFF extends BaseCommand<typeof HDF2ASFF> {
     }
 
     const profileInfoFinding = converted.pop();
-    const convertedSlices = _.chunk(converted, 100) as AwsSecurityFinding[][];
+    const convertedSlices = chunk(converted, 100) as AwsSecurityFinding[][];
 
     if (flags.insecure) {
       console.warn(
@@ -172,10 +173,7 @@ export default class HDF2ASFF extends BaseCommand<typeof HDF2ASFF> {
               console.log(result.FailedFindings);
             }
           } catch (error) {
-            if (
-              _.isObject(error)
-              && _.get(error, 'code') === 'NetworkingError'
-            ) {
+            if (get(error, 'code') === 'NetworkingError') {
               console.error(
                 `Failed to upload controls: ${error instanceof Error ? error.message : JSON.stringify(error, null, 2)}; Using --certificate to provide your own SSL intermediary certificate (in .crt format) or use the flag --insecure to ignore SSL might resolve this issue`,
               );

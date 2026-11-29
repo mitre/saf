@@ -1,5 +1,5 @@
 import fs from 'fs';
-import _ from 'lodash';
+import get from 'lodash/get';
 import path from 'path';
 import {
   AnchoreGrypeMapper,
@@ -110,7 +110,7 @@ export default class Convert extends BaseCommand<typeof Convert> {
       }
 
       case 'asff': {
-        const securityhub = _.get(flags, 'securityhub') as unknown as string[];
+        const securityhub = get(flags, 'securityhub') as unknown as string[];
         const files = securityhub?.map(file => fs.readFileSync(file, 'utf8'));
 
         converter = new ASFFResults(
@@ -121,12 +121,12 @@ export default class Convert extends BaseCommand<typeof Convert> {
         const results = converter.toHdf();
 
         fs.mkdirSync(flags.output);
-        _.forOwn(results, (result, filename) => {
+        for (const [filename, result] of Object.entries(results)) {
           fs.writeFileSync(
             resolveSafeChild(flags.output, safeFilename(checkSuffix(filename))),
             JSON.stringify(result, null, 2),
           );
-        });
+        }
         break;
       }
 
@@ -225,7 +225,7 @@ export default class Convert extends BaseCommand<typeof Convert> {
         for (const result of converter.toHdf()) {
           const outputBase = path.dirname(flags.output);
           const outputPrefix = safeFilename(flags.output.replaceAll(/\.json/gi, ''));
-          const auxiliaryData = _.get(result, 'passthrough.auxiliary_data') as unknown as { name?: string; data?: { reportId?: string } }[];
+          const auxiliaryData = get(result, 'passthrough.auxiliary_data') as unknown as { name?: string; data?: { reportId?: string } }[];
           const reportId = auxiliaryData.find(data => data.name === 'Microsoft Secure Score')?.data?.reportId;
           fs.writeFileSync(
             resolveSafeChild(outputBase, safeFilename(`${outputPrefix}-${basename(reportId ?? '')}.json`)),
@@ -244,7 +244,7 @@ export default class Convert extends BaseCommand<typeof Convert> {
         const outputPrefix = safeFilename(flags.output.replaceAll(/\.json/gi, ''));
         for (const element of pluralResults) {
           fs.writeFileSync(
-            resolveSafeChild(outputBase, safeFilename(`${outputPrefix}-${basename(_.get(element, 'platform.target_id') || '')}.json`)),
+            resolveSafeChild(outputBase, safeFilename(`${outputPrefix}-${basename(element.platform?.target_id || '')}.json`)),
             JSON.stringify(element, null, 2),
           );
         }
@@ -293,15 +293,15 @@ export default class Convert extends BaseCommand<typeof Convert> {
         const results = converter.toHdf();
 
         fs.mkdirSync(flags.output);
-        _.forOwn(results, (result) => {
+        for (const result of results) {
           fs.writeFileSync(
             resolveSafeChild(
               flags.output,
-              safeFilename(`${_.get(result, 'platform.target_id')}.json`),
+              safeFilename(`${result.platform?.target_id}.json`),
             ),
             JSON.stringify(result, null, 2),
           );
-        });
+        }
         break;
       }
 
@@ -332,7 +332,7 @@ export default class Convert extends BaseCommand<typeof Convert> {
         const outputPrefix = safeFilename(flags.output.replaceAll(/\.json/gi, ''));
         for (const element of pluralResults) {
           fs.writeFileSync(
-            resolveSafeChild(outputBase, safeFilename(`${outputPrefix}-${basename(_.get(element, 'platform.target_id') || '')}.json`)),
+            resolveSafeChild(outputBase, safeFilename(`${outputPrefix}-${basename(element.platform?.target_id || '')}.json`)),
             JSON.stringify(element, null, 2),
           );
         }
@@ -379,7 +379,7 @@ export default class Convert extends BaseCommand<typeof Convert> {
       case 'zap': {
         converter = new ZapResults(
           fs.readFileSync(flags.input, 'utf8'),
-          _.get(flags, 'name'),
+          get(flags, 'name'),
         );
         fs.writeFileSync(
           checkSuffix(flags.output),
