@@ -31,7 +31,5 @@ export default class EmasserPostRegister extends Command {
     } catch (error: unknown) {
       displayError(error, 'Register Certificate');
     }
-
-    return;
   }
 }
