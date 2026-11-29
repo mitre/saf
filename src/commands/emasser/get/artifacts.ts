@@ -1,7 +1,7 @@
 import { ArtifactsApi, ArtifactsExportApi } from '@mitre/emass_client';
 import { Args, Command, Flags } from '@oclif/core';
 import { colorize } from 'json-colorizer';
-import _ from 'lodash';
+import isString from 'lodash/isString';
 import { ApiConnection } from '../../../utils/emasser/api_connection';
 import { ApiConfig } from '../../../utils/emasser/api_config';
 import { outputFormat } from '../../../utils/emasser/output_formatter';
@@ -66,7 +66,7 @@ export default class EmasserGetArtifacts extends Command {
         const fileName = response.config.url.split('=')[1];
         // Zip and compress file data is of type of string output to download directory
         try {
-          if (_.isString(response.data)) {
+          if (isString(response.data)) {
             const conf = new ApiConfig();
             console.log(`\u{1B}[33mOutput file: ${fileName} saved to directory: ${conf.downloadDir}\u{1B}[0m`);
             saveFile(conf.downloadDir, fileName, response.data);
