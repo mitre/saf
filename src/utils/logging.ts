@@ -1,5 +1,5 @@
 import { contextualizeEvaluation, type ContextualizedControl, type ExecJSON } from 'inspecjs';
-import _ from 'lodash';
+import isString from 'lodash/isString';
 import { createLogger, format, type transport, transports, type Logger } from 'winston';
 
 /**
@@ -48,7 +48,7 @@ const syslogColors = {
 
 const colorizer = format.colorize({ colors: syslogColors });
 
-const plainMessage = format.printf(info => typeof info.message === 'string' ? info.message : JSON.stringify(info.message));
+const plainMessage = format.printf(info => isString(info.message) ? info.message.valueOf() : JSON.stringify(info.message));
 
 const plainConsoleFormat = format.combine(
   format(info => ({
@@ -68,10 +68,10 @@ const diagnosticFormat = (module: string) => format.combine(
       const lvl = colorizer.colorize(info.level, info.level);
       let msg = '';
       if (info.message) {
-        msg = _.isString(info.message) ? info.message : JSON.stringify(info.message, null, 2);
+        msg = isString(info.message) ? info.message.valueOf() : JSON.stringify(info.message, null, 2);
       }
       if (info.stack) {
-        msg += `\n${_.isString(info.stack) ? info.stack : JSON.stringify(info.stack, null, 2)}`;
+        msg += `\n${isString(info.stack) ? info.stack : JSON.stringify(info.stack, null, 2)}`;
       }
       msg = colorizer.colorize(info.level, msg);
       return `${prefix} - ${lvl}: ${msg}`;

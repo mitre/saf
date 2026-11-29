@@ -4,6 +4,7 @@ import { HardwareBaselineApi } from '@mitre/emass_client';
 import { Command, Flags } from '@oclif/core';
 import { colorize } from 'json-colorizer';
 import isPlainObject from 'lodash/isPlainObject';
+import isString from 'lodash/isString';
 import { ApiConnection } from '../../../utils/emasser/api_connection';
 import { outputFormat } from '../../../utils/emasser/output_formatter';
 import {
@@ -240,7 +241,7 @@ function isHardware(obj: unknown): obj is Hardware {
 
   const hardwareObj = obj as Partial<Hardware>;
   // Check that required fields, if present, have the correct type
-  return hardwareObj.assetName === undefined || typeof hardwareObj.assetName === 'string';
+  return hardwareObj.assetName === undefined || isString(hardwareObj.assetName);
 }
 
 const CMD_HELP = 'saf emasser post hardware_baseline -h or --help';

@@ -36,7 +36,7 @@ function convertEpochToDateTime(dataObject: object): object {
       const hash_array: object[] = [];
       const data_array: object[] = Object.values(dataObject[key]);
       for (const dataObj of data_array) {
-        if (typeof data_array[0] === 'string') {
+        if (_.isString(data_array[0])) {
           hash_array.push(dataObj);
         } else {
           const jsonObj = convertEpochToDateTime(dataObj);
@@ -240,8 +240,8 @@ export function outputFormat(data: object, shouldConvert = true): string {
       }
     }
 
-    return typeof formatDataObj === 'string' ? formatDataObj : JSON.stringify(formatDataObj, null, 2);
+    return _.isString(formatDataObj) ? formatDataObj.valueOf() : JSON.stringify(formatDataObj, null, 2);
   } catch {
-    return typeof formatDataObj === 'string' ? formatDataObj : JSON.stringify(formatDataObj, null, 2);
+    return _.isString(formatDataObj) ? formatDataObj.valueOf() : JSON.stringify(formatDataObj, null, 2);
   }
 }

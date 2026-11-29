@@ -1,4 +1,5 @@
 import { XMLParser } from 'fast-xml-parser';
+import isString from 'lodash/isString';
 import type { InSpecControl } from '../types/inspec';
 
 // Breaks lines down to lineLength number of characters
@@ -120,7 +121,7 @@ export function inspecControlToRubyCode(control: InSpecControl, lineLength?: num
   for (const [tag, value] of Object.entries(control.tags)) {
     if (value) {
       if (typeof value === 'object') {
-        if (Array.isArray(value) && typeof value[0] === 'string') {
+        if (Array.isArray(value) && isString(value[0])) {
           result += `  tag ${tag}: ${JSON.stringify(value)}\n`;
         } else {
           // Convert JSON Object to Ruby Hash
@@ -133,7 +134,7 @@ export function inspecControlToRubyCode(control: InSpecControl, lineLength?: num
             .replaceAll('": [', '" => [');
           result += `  tag ${tag}: ${stringifiedObject}\n`;
         }
-      } else if (typeof value === 'string') {
+      } else if (isString(value)) {
         result += `  tag ${tag}: "${wrapAndEscapeQuotes(value, lineLength)}"\n`;
       }
     }

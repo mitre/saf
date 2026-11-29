@@ -1,5 +1,6 @@
 import fs from 'fs';
 import dotenv from 'dotenv';
+import isString from 'lodash/isString';
 import { printHelpMsg, printRedMsg } from './utilities';
 
 class MissingEnvironmentVariableError extends Error {
@@ -62,7 +63,7 @@ export class ApiConfig {
     try {
       this.envConfig = dotenv.parse(fs.readFileSync('.env'));
     } catch (error: unknown) {
-      if (error instanceof Error && 'code' in error && typeof (error as { code?: unknown }).code === 'string' && (error as { code: string }).code === 'ENOENT') {
+      if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
         this.envConfig = {};
         // File probably does not exist
         printRedMsg('An eMASS configuration file (.env) was not found.');
@@ -128,7 +129,7 @@ export class ApiConfig {
     if (this.envConfig && Object.hasOwn(this.envConfig, key)) {
       const value = this.envConfig[key];
 
-      if (typeof value === 'string') {
+      if (isString(value)) {
         return value;
       }
     }

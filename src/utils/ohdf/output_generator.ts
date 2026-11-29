@@ -179,7 +179,7 @@ export function generateMarkdownTable(item: Data | PrintableSummary, shouldInclu
   const myAlignment: Align[] = [Align.Left, Align.Center, Align.Center, Align.Center, Align.Center, Align.Center];
 
   // Include the profileName as a Markdown header before the table if shouldIncludeTableTitles is true
-  const profile_name = typeof item.profileName === 'string' ? item.profileName : 'Evalueated Profile';
+  const profile_name = _.isString(item.profileName) ? item.profileName : 'Evalueated Profile';
   const title = shouldIncludeTableTitles ? `# ${profile_name}\n\n` : '';
   return title + getMarkdownTable({
     table: myTable,

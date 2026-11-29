@@ -16,6 +16,7 @@ import { Flags } from '@oclif/core';
 import chalk from 'chalk';
 import fse from 'fs-extra';
 import fileSelector from 'inquirer-file-selector';
+import isString from 'lodash/isString';
 import tmp from 'tmp';
 import type winston from 'winston';
 import type { Logger } from 'winston';
@@ -210,7 +211,7 @@ export default class GenerateDelta extends BaseCommand<typeof GenerateDelta> {
     const numericId = controlId.split('-')[1];
     for (const existingControl of controls) {
       const code = existingControl.code;
-      if (typeof code !== 'string') {
+      if (!isString(code)) {
         continue;
       }
 

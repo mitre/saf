@@ -222,7 +222,7 @@ It uses a path or number (`pathOrNumber`) to perform the extraction.
 
 export function extractValueViaPathOrNumber(typeOfPathOrNumber: string, pathOrNumber: string | string[] | number, data: Record<string, any>): any {
   // Maps paths from mapping file to target value
-  if (typeof pathOrNumber === 'string') {
+  if (_.isString(pathOrNumber)) {
     return arrayNeededPaths(typeOfPathOrNumber, _.get(data, pathOrNumber));
   }
 

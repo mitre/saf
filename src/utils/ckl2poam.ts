@@ -1,5 +1,6 @@
 import { CciNistMappingData } from '@mitre/hdf-converters';
 import { LinkifyIt } from 'linkify-it';
+import isString from 'lodash/isString';
 import promptSync from 'prompt-sync';
 import type { Vulnerability } from '../types/stig';
 
@@ -183,7 +184,7 @@ export function extractSolution(findingDetails: string): string | undefined {
 }
 
 export function cci2nist(cci: string) {
-  if (typeof cci === 'string') {
+  if (isString(cci)) {
     return Object.hasOwn(CciNistMappingData.data, cci)
       ? (CciNistMappingData.data as unknown as Record<string, string>)[cci].replace(' ', '')
       : prompt(`What is the NIST ID for CCI ${cci}? `);

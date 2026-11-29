@@ -4,6 +4,7 @@ import { ContainerScanResultsApi } from '@mitre/emass_client';
 import { Command, Flags } from '@oclif/core';
 import { colorize } from 'json-colorizer';
 import isPlainObject from 'lodash/isPlainObject';
+import isString from 'lodash/isString';
 import merge from 'lodash/merge';
 import { ApiConnection } from '../../../utils/emasser/api_connection';
 import { outputFormat } from '../../../utils/emasser/output_formatter';
@@ -286,8 +287,8 @@ function isValidContainerResource(obj: unknown): obj is ContainerResource {
     && 'containerName' in obj
     && 'time' in obj
     && 'benchmarks' in obj
-    && typeof (obj as ContainerResource).containerId === 'string'
-    && typeof (obj as ContainerResource).containerName === 'string'
+    && isString((obj as ContainerResource).containerId)
+    && isString((obj as ContainerResource).containerName)
     && typeof (obj as ContainerResource).time === 'number'
     && Array.isArray((obj as ContainerResource).benchmarks);
 }

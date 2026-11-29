@@ -62,7 +62,7 @@ export default class Spreadsheet2HDF extends BaseCommand<typeof Spreadsheet2HDF>
 
   // Extract CIS controls from control.tags.cis_controls (as string) into
   matchCISControls(control: Partial<InSpecControl>, flags: Record<string, any>): Partial<InSpecControl> {
-    if (flags.format === 'cis' && control.tags?.cis_controls && typeof control.tags.cis_controls === 'string') {
+    if (flags.format === 'cis' && control.tags?.cis_controls && _.isString(control.tags.cis_controls)) {
       // Match standard CIS benchmark XLSX spreadsheets
       // CIS controls are a string before they are parsed
       let cisControlMatches: RegExpMatchArray | null = /CONTROL:v(\d) (\d+)\.?(\d*)/.exec((control.tags.cis_controls));
