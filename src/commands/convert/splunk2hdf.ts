@@ -76,6 +76,23 @@ export default class Splunk2HDF extends BaseCommand<typeof Splunk2HDF> {
     }),
   };
 
+  private async* fetchReports(mapper: SplunkMapper, inputs: string[]) {
+    for (const input of inputs) {
+      if (/^(\w){30}$/.test(input)) {
+        yield mapper.toHdf(input);
+      } else {
+        yield* this.fetchReportsByFilename(mapper, input);
+      }
+    }
+  }
+
+  private async* fetchReportsByFilename(mapper: SplunkMapper, filename: string) {
+    const executions = await this.searchExecutions(mapper, filename);
+    for (const execution of executions) {
+      yield mapper.toHdf(get(execution, 'meta.guid'));
+    }
+  }
+
   searchExecutions(
     mapper: SplunkMapper,
     filename: string,
@@ -115,40 +132,19 @@ export default class Splunk2HDF extends BaseCommand<typeof Splunk2HDF> {
     if (flags.input && flags.output) {
       const outputFolder = flags.output?.replace('.json', '') || 'asff-output';
       fs.mkdirSync(outputFolder);
-      for (const input of flags.input) {
-        // If we have a GUID
-        if (/^(\w){30}$/.test(input)) {
-          const hdf = await mapper.toHdf(input);
-          // Rename example.json -> example-p9dwG2kdSoHsYdyF2dMytUmljgOHD5.json and put into the outputFolder
-          fs.writeFileSync(
-            resolveSafeChild(
-              outputFolder,
-              safeFilename(
-                get(hdf, 'meta.filename', '').replace(/\.json$/, '')
-                + get(hdf, 'meta.guid')
-                + '.json',
-              ),
+      for await (const hdf of this.fetchReports(mapper, flags.input)) {
+        // Append the execution GUID to distinguish reports with the same filename.
+        fs.writeFileSync(
+          resolveSafeChild(
+            outputFolder,
+            safeFilename(
+              get(hdf, 'meta.filename', '').replace(/\.json$/, '')
+              + get(hdf, 'meta.guid')
+              + '.json',
             ),
-            JSON.stringify(hdf, null, 2),
-          );
-        } else {
-          // If we have a filename
-          const executions = await this.searchExecutions(mapper, input);
-          for (const execution of executions) {
-            const hdf = await mapper.toHdf(get(execution, 'meta.guid'));
-            fs.writeFileSync(
-              resolveSafeChild(
-                outputFolder,
-                safeFilename(
-                  get(hdf, 'meta.filename', '').replace(/\.json$/, '')
-                  + get(hdf, 'meta.guid')
-                  + '.json',
-                ),
-              ),
-              JSON.stringify(hdf, null, 2),
-            );
-          }
-        }
+          ),
+          JSON.stringify(hdf, null, 2),
+        );
       }
     } else if (flags.input && !flags.output) {
       logger.error('Please provide an output HDF folder');
