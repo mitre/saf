@@ -3,6 +3,7 @@ import { readFile } from 'fs/promises';
 import { ContainerScanResultsApi } from '@mitre/emass_client';
 import { Command, Flags } from '@oclif/core';
 import { colorize } from 'json-colorizer';
+import isNumber from 'lodash/isNumber';
 import isPlainObject from 'lodash/isPlainObject';
 import isString from 'lodash/isString';
 import merge from 'lodash/merge';
@@ -289,7 +290,7 @@ function isValidContainerResource(obj: unknown): obj is ContainerResource {
     && 'benchmarks' in obj
     && isString((obj as ContainerResource).containerId)
     && isString((obj as ContainerResource).containerName)
-    && typeof (obj as ContainerResource).time === 'number'
+    && isNumber((obj as ContainerResource).time)
     && Array.isArray((obj as ContainerResource).benchmarks);
 }
 

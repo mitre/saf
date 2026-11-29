@@ -70,7 +70,7 @@ export default class Threshold extends BaseCommand<typeof Threshold> {
       thresholds = unflattenThreshold(toUnpack);
     } else if (flags.templateFile) {
       const parsed = YAML.parse(fs.readFileSync(flags.templateFile, 'utf8'));
-      thresholds = Object.values(parsed).every(key => typeof key === 'number') ? unflattenThreshold(parsed) : parsed;
+      thresholds = Object.values(parsed).every(value => _.isNumber(value)) ? unflattenThreshold(parsed) : parsed;
     } else {
       console.log('Please provide an inline compliance template or a compliance file.');
       console.log('See https://github.com/mitre/saf/wiki/Validation-with-Thresholds for more information');

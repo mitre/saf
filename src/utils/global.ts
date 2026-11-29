@@ -232,8 +232,8 @@ export function extractValueViaPathOrNumber(typeOfPathOrNumber: string, pathOrNu
     return arrayNeededPaths(typeOfPathOrNumber, _.get(data, foundPath));
   }
 
-  if (typeof pathOrNumber === 'number') {
-    return pathOrNumber;
+  if (_.isNumber(pathOrNumber)) {
+    return pathOrNumber.valueOf();
   }
 }
 
