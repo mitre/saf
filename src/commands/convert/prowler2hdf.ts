@@ -2,7 +2,6 @@ import { Flags } from '@oclif/core';
 import fs from 'fs';
 import { ASFFResults as Mapper, INPUT_TYPES } from '@mitre/hdf-converters';
 import { checkInput, checkSuffix, resolveSafeChild, safeFilename } from '../../utils/global';
-import _ from 'lodash';
 import { BaseCommand } from '../../utils/oclif/base_command';
 
 export default class Prowler2HDF extends BaseCommand<typeof Prowler2HDF> {
@@ -43,11 +42,11 @@ export default class Prowler2HDF extends BaseCommand<typeof Prowler2HDF> {
       fs.mkdirSync(flags.output);
     }
 
-    _.forOwn(results, (result, filename) => {
+    for (const [filename, result] of Object.entries(results)) {
       fs.writeFileSync(
         resolveSafeChild(flags.output, safeFilename(checkSuffix(filename))),
         JSON.stringify(result, null, 2),
       );
-    });
+    }
   }
 }

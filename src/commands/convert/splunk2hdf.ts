@@ -1,7 +1,7 @@
 import { Flags } from '@oclif/core';
 import { SplunkMapper, type SplunkData } from '@mitre/hdf-converters';
 import { table } from 'table';
-import _ from 'lodash';
+import get from 'lodash/get';
 import fs from 'fs';
 import { resolveSafeChild, safeFilename } from '../../utils/global';
 import { createWinstonLogger } from '../../utils/logging';
@@ -124,8 +124,8 @@ export default class Splunk2HDF extends BaseCommand<typeof Splunk2HDF> {
             resolveSafeChild(
               outputFolder,
               safeFilename(
-                _.get(hdf, 'meta.filename', '').replace(/\.json$/, '')
-                + _.get(hdf, 'meta.guid')
+                get(hdf, 'meta.filename', '').replace(/\.json$/, '')
+                + get(hdf, 'meta.guid')
                 + '.json',
               ),
             ),
@@ -135,13 +135,13 @@ export default class Splunk2HDF extends BaseCommand<typeof Splunk2HDF> {
           // If we have a filename
           const executions = await this.searchExecutions(mapper, input);
           for (const execution of executions) {
-            const hdf = await mapper.toHdf(_.get(execution, 'meta.guid'));
+            const hdf = await mapper.toHdf(get(execution, 'meta.guid'));
             fs.writeFileSync(
               resolveSafeChild(
                 outputFolder,
                 safeFilename(
-                  _.get(hdf, 'meta.filename', '').replace(/\.json$/, '')
-                  + _.get(hdf, 'meta.guid')
+                  get(hdf, 'meta.filename', '').replace(/\.json$/, '')
+                  + get(hdf, 'meta.guid')
                   + '.json',
                 ),
               ),
@@ -160,9 +160,9 @@ export default class Splunk2HDF extends BaseCommand<typeof Splunk2HDF> {
 
       for (const execution of executionsAvailable) {
         availableExecutionsTable.push([
-          _.get(execution, 'meta.filename') || '',
-          _.get(execution, 'meta.guid') || '',
-          _.get(execution, 'meta.parse_time') || '',
+          get(execution, 'meta.filename') || '',
+          get(execution, 'meta.guid') || '',
+          get(execution, 'meta.parse_time') || '',
         ]);
       }
 
