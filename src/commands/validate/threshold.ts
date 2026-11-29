@@ -1,7 +1,10 @@
 import fs from 'fs';
 import { Flags } from '@oclif/core';
 import { convertFileContextual, type ContextualizedProfile } from 'inspecjs';
-import _ from 'lodash';
+import get from 'lodash/get';
+import isNumber from 'lodash/isNumber';
+import isString from 'lodash/isString';
+import set from 'lodash/set';
 import YAML from 'yaml';
 import type { ThresholdValues } from '../../types/threshold';
 import { BaseCommand } from '../../utils/oclif/base_command';
@@ -40,12 +43,12 @@ function parseInlineThresholds(template: string): ThresholdValues {
 function parseThresholdTemplate(source: string): ThresholdValues {
   const thresholds = YAML.parse(source);
   for (const path of exactTotalPaths) {
-    const value = _.get(thresholds, path);
-    if (_.isString(value)) {
-      _.set(thresholds, path, parseExactCount(value));
+    const value = get(thresholds, path);
+    if (isString(value)) {
+      set(thresholds, path, parseExactCount(value));
     }
   }
-  return Object.values(thresholds).every(value => _.isNumber(value)) ? unflattenThreshold(thresholds) : thresholds;
+  return Object.values(thresholds).every(isNumber) ? unflattenThreshold(thresholds) : thresholds;
 }
 
 export default class Threshold extends BaseCommand<typeof Threshold> {
@@ -112,13 +115,13 @@ export default class Threshold extends BaseCommand<typeof Threshold> {
 
     // Total Pass/Fail/Skipped/No Impact/Error
     for (const statusThreshold of exactTotalPaths) {
-      const total = _.get(thresholds, statusThreshold);
-      if (!_.isNumber(total)) {
+      const total = get(thresholds, statusThreshold);
+      if (!isNumber(total)) {
         continue;
       }
 
       const [statusName] = statusThreshold.split('.');
-      const actualCount = _.get(overallStatusCounts, renameStatusName(statusName));
+      const actualCount = get(overallStatusCounts, renameStatusName(statusName));
       try {
         exitNonZeroIfTrue(!Number.isSafeInteger(total) || total < 0, `${statusThreshold}: Expected a non-negative safe integer.`);
         exitNonZeroIfTrue(
@@ -133,15 +136,15 @@ export default class Threshold extends BaseCommand<typeof Threshold> {
 
     for (const totalMinimum of totalMin) {
       const [statusName] = totalMinimum.split('.');
-      if (_.get(thresholds, totalMinimum) !== undefined) {
+      if (get(thresholds, totalMinimum) !== undefined) {
         try {
-          const actualCount = _.get(overallStatusCounts, renameStatusName(statusName));
+          const actualCount = get(overallStatusCounts, renameStatusName(statusName));
           exitNonZeroIfTrue(
             Boolean(
               actualCount
-              < _.get(thresholds, totalMinimum),
+              < get(thresholds, totalMinimum),
             ),
-            `${totalMinimum}: Threshold not met. Number of received total ${totalMinimum.split('.')[0]} controls (${actualCount}) is less than your set threshold for the number of ${totalMinimum.split('.')[0]} controls (${_.get(thresholds, totalMinimum)})`,
+            `${totalMinimum}: Threshold not met. Number of received total ${totalMinimum.split('.')[0]} controls (${actualCount}) is less than your set threshold for the number of ${totalMinimum.split('.')[0]} controls (${get(thresholds, totalMinimum)})`,
           );
         } catch {
           process.exitCode = 1;
@@ -152,15 +155,15 @@ export default class Threshold extends BaseCommand<typeof Threshold> {
 
     for (const totalMaximum of totalMax) {
       const [statusName] = totalMaximum.split('.');
-      if (_.get(thresholds, totalMaximum) !== undefined) {
+      if (get(thresholds, totalMaximum) !== undefined) {
         try {
-          const actualCount = _.get(overallStatusCounts, renameStatusName(statusName));
+          const actualCount = get(overallStatusCounts, renameStatusName(statusName));
           exitNonZeroIfTrue(
             Boolean(
               actualCount
-              > _.get(thresholds, totalMaximum),
+              > get(thresholds, totalMaximum),
             ),
-            `${totalMaximum}: Threshold not met. Number of received total ${totalMaximum.split('.')[0]} controls (${actualCount}) is greater than your set threshold for the number of ${totalMaximum.split('.')[0]} controls (${_.get(thresholds, totalMaximum)})`,
+            `${totalMaximum}: Threshold not met. Number of received total ${totalMaximum.split('.')[0]} controls (${actualCount}) is greater than your set threshold for the number of ${totalMaximum.split('.')[0]} controls (${get(thresholds, totalMaximum)})`,
           );
         } catch {
           process.exitCode = 1;
@@ -174,27 +177,27 @@ export default class Threshold extends BaseCommand<typeof Threshold> {
       const criticalStatusCounts = extractStatusCounts(parsedExecJSON.contains[0] as ContextualizedProfile, severity);
       for (const statusCountThreshold of targetPaths) {
         const [statusName, , thresholdType] = statusCountThreshold.split('.');
-        if (thresholdType === 'min' && _.get(thresholds, statusCountThreshold) !== undefined) {
+        if (thresholdType === 'min' && get(thresholds, statusCountThreshold) !== undefined) {
           try {
-            const actualCount = _.get(criticalStatusCounts, renameStatusName(statusName));
+            const actualCount = get(criticalStatusCounts, renameStatusName(statusName));
             exitNonZeroIfTrue(
               Boolean(
-                actualCount < _.get(thresholds, statusCountThreshold),
+                actualCount < get(thresholds, statusCountThreshold),
               ),
-              `${statusCountThreshold}: Threshold not met. Number of received total ${statusCountThreshold.split('.')[0]} controls (${actualCount}) is less than your set threshold for the number of ${statusCountThreshold.split('.')[0]} controls (${_.get(thresholds, statusCountThreshold)})`,
+              `${statusCountThreshold}: Threshold not met. Number of received total ${statusCountThreshold.split('.')[0]} controls (${actualCount}) is less than your set threshold for the number of ${statusCountThreshold.split('.')[0]} controls (${get(thresholds, statusCountThreshold)})`,
             );
           } catch {
             process.exitCode = 1;
             return;
           }
-        } else if (thresholdType === 'max' && _.get(thresholds, statusCountThreshold) !== undefined) {
+        } else if (thresholdType === 'max' && get(thresholds, statusCountThreshold) !== undefined) {
           try {
-            const actualCount = _.get(criticalStatusCounts, renameStatusName(statusName));
+            const actualCount = get(criticalStatusCounts, renameStatusName(statusName));
             exitNonZeroIfTrue(
               Boolean(
-                actualCount > _.get(thresholds, statusCountThreshold),
+                actualCount > get(thresholds, statusCountThreshold),
               ),
-              `${statusCountThreshold}: Threshold not met. Number of received total ${statusCountThreshold.split('.')[0]} controls (${actualCount}) is greater than your set threshold for the number of ${statusCountThreshold.split('.')[0]} controls (${_.get(thresholds, statusCountThreshold)})`,
+              `${statusCountThreshold}: Threshold not met. Number of received total ${statusCountThreshold.split('.')[0]} controls (${actualCount}) is greater than your set threshold for the number of ${statusCountThreshold.split('.')[0]} controls (${get(thresholds, statusCountThreshold)})`,
             );
           } catch {
             process.exitCode = 1;
@@ -208,12 +211,12 @@ export default class Threshold extends BaseCommand<typeof Threshold> {
     const controlIdMap = getControlIdMap(parsedExecJSON.contains[0] as ContextualizedProfile);
     for (const targetPaths of Object.values(statusSeverityPaths)) {
       for (const targetPath of targetPaths) {
-        const expectedControlIds: string[] | undefined = _.get(thresholds, targetPath);
+        const expectedControlIds: string[] | undefined = get(thresholds, targetPath);
         if (!expectedControlIds) {
           continue;
         }
 
-        const actualControlIds: string[] = _.get(controlIdMap, targetPath, []);
+        const actualControlIds: string[] = get(controlIdMap, targetPath, []);
         const actualControlsDescription = actualControlIds.length > 0 ? `only contained [${actualControlIds.join(', ')}]` : 'contained no controls';
         for (const expectedControlId of expectedControlIds) {
           try {
