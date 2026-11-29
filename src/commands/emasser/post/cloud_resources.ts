@@ -3,7 +3,8 @@ import { readFile } from 'fs/promises';
 import { CloudResourceResultsApi } from '@mitre/emass_client';
 import { Command, Flags } from '@oclif/core';
 import { colorize } from 'json-colorizer';
-import _ from 'lodash';
+import isPlainObject from 'lodash/isPlainObject';
+import merge from 'lodash/merge';
 import { ApiConnection } from '../../../utils/emasser/api_connection';
 import { outputFormat } from '../../../utils/emasser/output_formatter';
 import { displayError, getFlagsForEndpoint, getJsonExamples, printRedMsg } from '../../../utils/emasser/utilities';
@@ -71,7 +72,7 @@ into a single JSON string.
 @returns {string} A JSON string that merges the required and optional cloud resources examples.
 */
 function getAllJsonExamples(): string {
-  return JSON.stringify(_.merge({}, getJsonExamples('cloud_resources-required'), getJsonExamples('cloud_resources-optional')));
+  return JSON.stringify(merge({}, getJsonExamples('cloud_resources-required'), getJsonExamples('cloud_resources-optional')));
 }
 
 /**
@@ -183,7 +184,7 @@ function addOptionalFields(bodyObject: CloudResource, dataObj: CloudResource): v
   }
 
   // Add optional tags objects if available
-  if (dataObj.tags && _.isObject(dataObj.tags)) {
+  if (isPlainObject(dataObj.tags)) {
     bodyObject.tags = structuredClone(dataObj.tags);
   }
 

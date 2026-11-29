@@ -3,7 +3,8 @@ import { readFile } from 'fs/promises';
 import { ContainerScanResultsApi } from '@mitre/emass_client';
 import { Command, Flags } from '@oclif/core';
 import { colorize } from 'json-colorizer';
-import _ from 'lodash';
+import isPlainObject from 'lodash/isPlainObject';
+import merge from 'lodash/merge';
 import { ApiConnection } from '../../../utils/emasser/api_connection';
 import { outputFormat } from '../../../utils/emasser/output_formatter';
 import { displayError, getFlagsForEndpoint, getJsonExamples, printRedMsg } from '../../../utils/emasser/utilities';
@@ -101,7 +102,7 @@ Combines JSON examples from 'container_scans-required' and
                   optional container scan examples.
 */
 function getAllJsonExamples(): string {
-  return JSON.stringify(_.merge({}, getJsonExamples('container_scans-required'), getJsonExamples('container_scans-optional')));
+  return JSON.stringify(merge({}, getJsonExamples('container_scans-required'), getJsonExamples('container_scans-optional')));
 }
 
 /**
@@ -219,7 +220,7 @@ function addOptionalFields(bodyObject: ContainerResource, dataObj: ContainerReso
   }
 
   // Add optional tags objects if available
-  if (dataObj.tags && typeof dataObj.tags === 'object') {
+  if (dataObj.tags && isPlainObject(dataObj.tags)) {
     const tagsObj: Tags = {};
     for (const key of Object.keys(dataObj.tags)) {
       tagsObj[key] = dataObj.tags?.[key]; // Ensure type safety

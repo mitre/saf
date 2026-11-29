@@ -3,6 +3,7 @@ import { readFile } from 'fs/promises';
 import { HardwareBaselineApi } from '@mitre/emass_client';
 import { Command, Flags } from '@oclif/core';
 import { colorize } from 'json-colorizer';
+import isPlainObject from 'lodash/isPlainObject';
 import { ApiConnection } from '../../../utils/emasser/api_connection';
 import { outputFormat } from '../../../utils/emasser/output_formatter';
 import {
@@ -233,7 +234,7 @@ Type guard function to check if an object is of type `Hardware`.
 @returns `true` if the object is of type `Hardware`, otherwise `false`.
 */
 function isHardware(obj: unknown): obj is Hardware {
-  if (typeof obj !== 'object' || obj === null) {
+  if (!isPlainObject(obj)) {
     return false;
   }
 
