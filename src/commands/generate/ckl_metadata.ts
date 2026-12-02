@@ -1,4 +1,5 @@
 import fs from 'fs';
+import { isIP } from 'net';
 import { hostname } from 'os';
 import path from 'path';
 import { input, confirm, select, number } from '@inquirer/prompts';
@@ -86,7 +87,7 @@ export default class GenerateCKLMetadata extends BaseCommand<typeof GenerateCKLM
         message: 'Specify the output metadata filename (must have an extension of .json):',
         default: 'ckl_metadata.json',
         validate(input: string) {
-          return /^[\w]+\.json$/i.test(input) ? true : 'Please enter a metadata file name that ends with .json';
+          return /^\w+\.json$/i.test(input) ? true : 'Please enter a metadata file name that ends with .json';
         },
       }),
     };
@@ -98,6 +99,49 @@ export default class GenerateCKLMetadata extends BaseCommand<typeof GenerateCKLM
     }
 
     return interactiveValues;
+  }
+
+  private async promptForProfile() {
+    return {
+      name: await input({
+        message: 'What is the benchmark name? (Must match the profile name listed in HDF):',
+      }),
+      title: await input({
+        message: 'What is the benchmark title?:',
+      }),
+      version: await number({
+        message: 'What is the benchmark version?:',
+        default: 1,
+      }),
+      releasenumber: await number({
+        message: 'What is the benchmark release number?:',
+        default: 1,
+      }),
+      releasedate: await input({
+        message: 'What is the benchmark release date (dd mmm yyyy)?:',
+        default: '01 Jan 2025',
+        validate(input: string) {
+          return /^\d{2} \w{3} \d{4}$/.test(input) ? true : 'Please enter a date in the format dd mmm yyyy';
+        },
+      }),
+      showCalendar: await confirm({ message: 'Show the calendar?', default: true }),
+    };
+  }
+
+  private async* promptForProfiles() {
+    let shouldAddProfile = true;
+    const promptForNextProfile = async () => {
+      const profile = await this.promptForProfile();
+      shouldAddProfile = await confirm({ message: 'Do you want to add another profile?', default: false });
+      return profile;
+    };
+
+    while (true) {
+      yield promptForNextProfile();
+      if (!shouldAddProfile) {
+        return;
+      }
+    }
   }
 
   /**
@@ -119,45 +163,7 @@ export default class GenerateCKLMetadata extends BaseCommand<typeof GenerateCKLM
     this.logger.info('Please fill in the following fields to the best of your ability, if you do not have a value, please leave the field empty.');
 
     // Collect the "profiles" metadata information
-    let shouldAddProfile = true;
-    const profiles: {
-      name: string | undefined;
-      title: string | undefined;
-      version: number | undefined;
-      releasenumber: number | undefined;
-      releasedate: string | undefined;
-      showCalendar: boolean;
-    }[] = [];
-    while (shouldAddProfile) {
-      const profile = {
-        name: await input({
-          message: 'What is the benchmark name? (Must match the profile name listed in HDF):',
-        }),
-        title: await input({
-          message: 'What is the benchmark title?:',
-        }),
-        version: await number({
-          message: 'What is the benchmark version?:',
-          default: 1,
-        }),
-        releasenumber: await number({
-          message: 'What is the benchmark release number?:',
-          default: 1,
-        }),
-        releasedate: await input({
-          message: 'What is the benchmark release date (dd mmm yyyy)?:',
-          default: '01 Jan 2025',
-          validate(input: string) {
-            return /^\d{2} \w{3} \d{4}$/.test(input) ? true : 'Please enter a date in the format dd mmm yyyy';
-          },
-        }),
-        showCalendar: await confirm({ message: 'Show the calendar?', default: true }),
-      };
-      profiles.push(profile);
-      shouldAddProfile = await confirm({ message: 'Do you want to add another profile?', default: false });
-    }
-
-    interactiveValues.profiles = profiles;
+    interactiveValues.profiles = await Array.fromAsync(this.promptForProfiles());
 
     // Collect the "assets" metadata information
     const assets: {
@@ -190,9 +196,7 @@ export default class GenerateCKLMetadata extends BaseCommand<typeof GenerateCKLM
       hostip: await input({
         message: 'What is the asset IP address?:',
         validate(input: string) {
-          return isEmpty(input) || /^(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)(\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)){3}$/.test(input)
-            ? true
-            : 'Please enter a valid IP address or leave blank';
+          return isEmpty(input) || isIP(input) !== 0 ? true : 'Please enter a valid IP address or leave blank';
         },
       }),
       hostmac: await input({

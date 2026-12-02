@@ -8,7 +8,10 @@ import {
   validateChecklistMetadata,
 } from '@mitre/hdf-converters';
 import { Command, Flags } from '@oclif/core';
-import _ from 'lodash';
+import get from 'lodash/get';
+import has from 'lodash/has';
+import merge from 'lodash/merge';
+import set from 'lodash/set';
 import { checkSuffix } from '../../utils/global';
 
 export default class HDF2CKL extends Command {
@@ -270,10 +273,10 @@ export default class HDF2CKL extends Command {
       };
 
     // to preserve backwards compatibility with old metadata format
-    if (flags.metadata && _.has(flagMetadata, 'benchmark')) {
+    if (flags.metadata && Object.hasOwn(flagMetadata ?? {}, 'benchmark')) {
       let profile;
-      if (_.has(flagMetadata, 'benchmark.version')) {
-        const version: string = _.get(flagMetadata, 'benchmark.version');
+      if (has(flagMetadata, 'benchmark.version')) {
+        const version: string = get(flagMetadata, 'benchmark.version');
 
         // get sections of numbers in version string
         const parsedVersion = version
@@ -290,22 +293,22 @@ export default class HDF2CKL extends Command {
       for (const [newKey, oldKey] of Object.entries(
         HDF2CKL.oldMetadataFormatMapping,
       )) {
-        const oldValue = _.get(flagMetadata, oldKey);
+        const oldValue = get(flagMetadata, oldKey);
         if (oldValue) {
-          _.set(newFlagMetadata, newKey, oldValue);
+          set(newFlagMetadata, newKey, oldValue);
         }
       }
 
       flagMetadata = newFlagMetadata;
     }
 
-    const hdfMetadata = _.get(
+    const hdfMetadata = get(
       inputHDF,
       'passthrough.metadata',
-      _.get(inputHDF, 'passthrough.checklist.asset', {}),
+      get(inputHDF, 'passthrough.checklist.asset', {}),
     );
-    const metadata = _.merge(defaultMetadata, hdfMetadata, flagMetadata);
-    _.set(inputHDF, 'passthrough.metadata', metadata);
+    const metadata = merge(defaultMetadata, hdfMetadata, flagMetadata);
+    set(inputHDF, 'passthrough.metadata', metadata);
 
     const validationResults = validateChecklistMetadata(metadata);
     if (validationResults.ok) {

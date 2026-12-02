@@ -7,7 +7,7 @@ import * as stringify from 'csv-stringify';
 import { EventEmitter } from 'events';
 import fileSelector from 'inquirer-file-selector';
 import { contextualizeEvaluation, type ContextualizedEvaluation } from 'inspecjs';
-import _ from 'lodash';
+import truncate from 'lodash/truncate';
 import type { Logger } from 'winston';
 import type { ControlSetRows } from '../../types/csv';
 import { convertRow, csvExportFields } from '../../utils/csv';
@@ -231,7 +231,7 @@ export default class HDF2CSV extends BaseCommand<typeof HDF2CSV> {
 
     for (const [tagName, answerValue] of Object.entries(answers)) {
       if (answerValue !== null) {
-        this.logger.info(`${tagName}=${_.isArray(answerValue) ? answerValue.join(',') : String(answerValue)}`);
+        this.logger.info(`${tagName}=${Array.isArray(answerValue) ? answerValue.join(',') : String(answerValue)}`);
       }
     }
 
@@ -311,7 +311,7 @@ export default class HDF2CSV extends BaseCommand<typeof HDF2CSV> {
             const controlLabel = 'ID' in row ? row.ID : `at index ${index}`;
             console.error(`Field ${key} of control ${controlLabel} is longer than 32,767 characters and has been truncated for compatibility with Excel. To disable this behavior use the option --noTruncate`);
 
-            cleanedRow[key] = _.truncate(value, { length: 32_757, omission: 'TRUNCATED' });
+            cleanedRow[key] = truncate(value, { length: 32_757, omission: 'TRUNCATED' });
           } else {
             cleanedRow[key] = value;
           }

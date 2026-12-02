@@ -1,11 +1,15 @@
 import { runCommand } from '@oclif/test';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 import tmp from 'tmp';
 import YAML from 'yaml';
 
 describe('Test validate threshold', { concurrent: false }, () => {
+  beforeEach(() => {
+    process.exitCode = 0;
+  });
+
   describe('Using template file', () => {
     it('Validate threshold test - Triple Overlay Valid Counts', async () => {
       const { stdout, stderr } = await runCommand<{ name: string }>([
@@ -29,6 +33,19 @@ describe('Test validate threshold', { concurrent: false }, () => {
       ]);
       expect(stdout).to.equal('');
       expect(stderr).to.equal('Error: failed.total: Threshold not met. Number of received total failed controls (55) is not equal to your set threshold for the number of failed controls (54)\n');
+    });
+
+    it('Validate threshold test - Triple Overlay Fractional Exact Count', async () => {
+      const { stdout, stderr } = await runCommand<{ name: string }>([
+        'validate threshold',
+        '-i',
+        path.resolve('./test/sample_data/HDF/input/triple_overlay_profile_example.json'),
+        '--templateFile',
+        path.resolve('./test/sample_data/thresholds/triple_overlay_profile_example.json.counts.bad.exact-format.yml'),
+      ]);
+      expect(stdout).to.equal('');
+      expect(stderr).to.equal('Error: passed.total: Expected a non-negative safe integer.\n');
+      expect(process.exitCode).to.equal(1);
     });
 
     it('Validate threshold test - Triple Overlay Compliance', async () => {
@@ -120,10 +137,8 @@ describe('Test validate threshold', { concurrent: false }, () => {
       },
     ])('$name', async ({ status, controls, stderr: expectedStderr }) => {
       const templateFile = tmp.fileSync({ postfix: '.yml' });
-      const previousExitCode = process.exitCode;
       try {
         fs.writeFileSync(templateFile.name, YAML.stringify({ [status]: { high: { controls } } }));
-        process.exitCode = 0;
         const { stdout, stderr, error } = await runCommand([
           'validate threshold',
           '-i',
@@ -136,7 +151,6 @@ describe('Test validate threshold', { concurrent: false }, () => {
         expect(stderr).to.equal(expectedStderr);
         expect(process.exitCode).to.equal(expectedStderr ? 1 : 0);
       } finally {
-        process.exitCode = previousExitCode;
         templateFile.removeCallback();
       }
     });
@@ -164,6 +178,18 @@ describe('Test validate threshold', { concurrent: false }, () => {
       ]);
       expect(stdout).to.equal('');
       expect(stderr).to.equal('Error: failed.medium.min: Threshold not met. Number of received total failed controls (87) is less than your set threshold for the number of failed controls (97)\n');
+    });
+
+    it('Validate threshold test - Inline thresholds with one pair of braces', async () => {
+      const { stdout, stderr } = await runCommand<{ name: string }>([
+        'validate threshold',
+        '-i',
+        path.resolve('./test/sample_data/HDF/input/triple_overlay_profile_example.json'),
+        '--templateInline',
+        '"{compliance.min: 99, failed.total.max: 100}"',
+      ]);
+      expect(stdout).to.equal('');
+      expect(stderr).to.equal('Error: Overall compliance minimum was not satisfied\n');
     });
   });
 });

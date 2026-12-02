@@ -19,7 +19,7 @@ echo "Executing - git pull ..."
 git pull
 
 echo "Executing - yarn install ..."
-CYPRESS_INSTALL_BINARY=0 PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true yarn install
+CYPRESS_INSTALL_BINARY=0 PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true yarn install --ignore-scripts
 
 echo "Executing - yarn pack ..."
 yarn pack
@@ -29,10 +29,10 @@ echo "Finished generating the tarball"
 cd "$ORIGINAL"
 
 echo "Executing - npm install remote ..."
-npm i
+npm i --ignore-scripts
 
 echo "Executing - npm install local ..."
-npm i "${npm_config_heimdall:-../heimdall2}/libs/inspecjs/inspecjs-v"*".tgz"
+npm i --ignore-scripts "${npm_config_heimdall:-../heimdall2}/libs/inspecjs/inspecjs-v"*".tgz"
 
 echo "Executing - npm run prepack ..."
 npm run prepack

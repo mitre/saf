@@ -1,7 +1,7 @@
 import { Flags } from '@oclif/core';
 import fs from 'fs';
 import { convertFileContextual, type ContextualizedProfile } from 'inspecjs';
-import _ from 'lodash';
+import set from 'lodash/set';
 import {
   calculateCompliance,
   extractControlSummariesBySeverity,
@@ -36,7 +36,6 @@ export default class HDF2Condensed extends BaseCommand<typeof HDF2Condensed> {
 
   async run() {
     const { flags } = await this.parse(HDF2Condensed);
-    const thresholds: Record<string, Record<string, number>> = {};
     const parsedExecJSON = convertFileContextual(
       fs.readFileSync(flags.input, 'utf8'),
     );
@@ -44,7 +43,7 @@ export default class HDF2Condensed extends BaseCommand<typeof HDF2Condensed> {
     const overallStatusCounts = extractStatusCounts(parsedProfile);
     const overallCompliance = calculateCompliance(overallStatusCounts);
 
-    _.set(thresholds, 'compliance', overallCompliance);
+    const thresholds: Record<string, Record<string, number>> = {};
 
     // Severity counts
     for (const [severity, severityTargets] of Object.entries(
@@ -54,27 +53,28 @@ export default class HDF2Condensed extends BaseCommand<typeof HDF2Condensed> {
       for (const severityTarget of severityTargets) {
         const [statusName, , thresholdType]
           = severityTarget.split('.');
-        _.set(
+        const status = renameStatusName(statusName) as keyof typeof severityStatusCounts;
+        set(
           thresholds,
           severityTarget.replace(`.${thresholdType}`, ''),
-          _.get(severityStatusCounts, renameStatusName(statusName)),
+          severityStatusCounts[status],
         );
       }
     }
 
     // Total Counts
-    for (const [type, counts] of Object.entries(thresholds)) {
+    for (const counts of Object.values(thresholds)) {
       let total = 0;
       for (const count of Object.values(counts)) {
         total += count;
       }
 
-      _.set(thresholds, `${type}.total`, total);
+      counts.total = total;
     }
 
     const result = {
       buckets: extractControlSummariesBySeverity(parsedProfile),
-      status: thresholds,
+      status: { compliance: overallCompliance, ...thresholds },
     };
     fs.writeFileSync(
       checkSuffix(flags.output),

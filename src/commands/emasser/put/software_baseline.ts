@@ -3,6 +3,7 @@ import { readFile } from 'fs/promises';
 import { colorize } from 'json-colorizer';
 import { SoftwareBaselineApi } from '@mitre/emass_client';
 import { Command, Flags } from '@oclif/core';
+import isPlainObject from 'lodash/isPlainObject';
 import { ApiConnection } from '../../../utils/emasser/api_connection';
 import { outputFormat } from '../../../utils/emasser/output_formatter';
 import {
@@ -390,8 +391,8 @@ export default class EmasserSoftwareBaseline extends Command {
       if (Array.isArray(data)) {
         // Generate the put request object
         requestBodyArray.push(...data.map(dataObject => generateBodyObj(dataObject)));
-      } else if (typeof data === 'object' && data !== null) {
-        const dataObject: Software = data;
+      } else if (isPlainObject(data)) {
+        const dataObject = data as Software;
         // Generate the put request object
         requestBodyArray.push(generateBodyObj(dataObject));
       } else {

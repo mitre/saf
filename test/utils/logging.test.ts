@@ -122,7 +122,7 @@ describe('createWinstonLogger plainText mode', () => {
     // eslint-disable-next-line unicorn/consistent-boolean-name -- This writes to stdout and returns a backpressure signal.
     const origWrite = process.stdout.write.bind(process.stdout);
     process.stdout.write = (chunk: unknown, ...rest: unknown[]) => {
-      writes.push(typeof chunk === 'string' ? chunk : String(chunk));
+      writes.push(String(chunk));
       return origWrite(chunk as never, ...(rest as []));
     };
 

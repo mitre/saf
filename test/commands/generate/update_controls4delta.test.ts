@@ -17,7 +17,7 @@ function createTempWorkspace() {
 describe('Test generate update_controls4delta command', { concurrent: false }, () => {
   // This command updates controls in place, so tests must operate on a temp copy
   // of the fixture controls rather than the checked-in sample files
-  it('should rename legacy controls to the new XCCDF control ids using --inspecJsonFile', async () => {
+  it('should rename and back up legacy controls using --inspecJsonFile', async () => {
     const tempWorkspace = createTempWorkspace();
     const sourceControlsDir = path.resolve('./test/sample_data/inspec/json/profile_and_controls/windows_server_2019_v1r3_mini_controls');
     const tempControlsDir = path.join(tempWorkspace.name, 'controls');
@@ -34,7 +34,6 @@ describe('Test generate update_controls4delta command', { concurrent: false }, (
       path.resolve('./test/sample_data/xccdf/stigs/Windows_Server_2019_V3R2_xccdf.xml'),
       '-c',
       tempControlsDir,
-      '--no-backupControls',
     ]);
 
     // The temp controls directory should only contain the 5 updated controls
@@ -55,6 +54,13 @@ describe('Test generate update_controls4delta command', { concurrent: false }, (
     expect(fs.existsSync(path.join(tempControlsDir, 'V-93207.rb'))).to.eql(false);
     expect(fs.existsSync(path.join(tempControlsDir, 'V-93473.rb'))).to.eql(false);
     expect(fs.existsSync(path.join(tempControlsDir, 'V-93461.rb'))).to.eql(false);
+
+    const backupDir = path.join(tempWorkspace.name, 'oldControls');
+    const originalFiles = fs.readdirSync(sourceControlsDir);
+    expect(new Set(fs.readdirSync(backupDir))).toEqual(new Set(originalFiles));
+    for (const file of originalFiles) {
+      expect(fs.readFileSync(path.join(backupDir, file)), file).toEqual(fs.readFileSync(path.join(sourceControlsDir, file)));
+    }
   });
 
   it('should rename legacy controls to the new XCCDF control ids using --inspecPath', async () => {

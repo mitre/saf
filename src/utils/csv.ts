@@ -1,5 +1,5 @@
 import type { ContextualizedControl, ExecJSON, HDFControlSegment } from 'inspecjs';
-import _ from 'lodash';
+import get from 'lodash/get';
 import type { ControlSetRow } from '../types/csv';
 import { getDescription } from './global';
 
@@ -175,7 +175,7 @@ function addField(
     // Waiver Data (JSON)
     case csvExportFields[15]: {
       result[csvExportFields[15]] = JSON.stringify(
-        _.get(control, 'hdf.wraps.waiver_data'),
+        get(control, 'hdf.wraps.waiver_data'),
       );
       break;
     }

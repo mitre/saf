@@ -1,4 +1,5 @@
 import fs from 'fs';
+import type { PacGetWorkflowEnum, TestResultsGetComplianceStatusEnum } from '@mitre/emass_client/dist/api';
 import { Flags } from '@oclif/core';
 import type { BooleanFlag, OptionFlag } from '@oclif/core/interfaces';
 import { colorize } from 'json-colorizer';
@@ -53,18 +54,18 @@ export type FlagOptions = {
   controlAcronyms?: OptionFlag<string | undefined>;
   assessmentProcedures?: OptionFlag<string | undefined>;
   ccis?: OptionFlag<string | undefined>;
-  sinceDate?: OptionFlag<string | any>;
+  sinceDate?: OptionFlag<string>;
   scheduledCompletionDateStart?: OptionFlag<string | undefined>;
   scheduledCompletionDateEnd?: OptionFlag<string | undefined>;
-  filename?: OptionFlag<string | any>;
+  filename?: OptionFlag<string>;
   status?: OptionFlag<string | undefined>;
   assessmentProcedure?: OptionFlag<string>;
   testedBy?: OptionFlag<string>;
   testDate?: OptionFlag<string>;
-  description?: OptionFlag<string | any>;
-  artifactDescription?: OptionFlag<string | any>;
-  complianceStatus?: OptionFlag<string | any>;
-  scheduledCompletionDate?: OptionFlag<string | any>;
+  description?: OptionFlag<string>;
+  artifactDescription?: OptionFlag<string>;
+  complianceStatus?: OptionFlag<TestResultsGetComplianceStatusEnum>;
+  scheduledCompletionDate?: OptionFlag<string>;
   orgId?: OptionFlag<number>;
   pageSize?: OptionFlag<number | undefined>;
   fileName?: OptionFlag<string[]>;
@@ -73,17 +74,17 @@ export type FlagOptions = {
   assetsHardwareId?: OptionFlag<string[]>;
   assetsSoftwareId?: OptionFlag<string[]>;
   dataFile?: OptionFlag<string>;
-  type?: OptionFlag<string | any>;
-  category?: OptionFlag<string | any>;
+  type?: OptionFlag<string>;
+  category?: OptionFlag<string>;
   refPageNumber?: OptionFlag<string | undefined>;
   controls?: OptionFlag<string | undefined>;
-  signedDate?: OptionFlag<string | any>;
-  expirationDate?: OptionFlag<string | any>;
-  lastReviewDate?: OptionFlag<string | any>;
-  controlAcronym?: OptionFlag<string | any>;
-  comments?: OptionFlag<string | any>;
-  workflow?: OptionFlag<string | any>;
-  name?: OptionFlag<string | any>;
+  signedDate?: OptionFlag<string>;
+  expirationDate?: OptionFlag<string>;
+  lastReviewDate?: OptionFlag<string>;
+  controlAcronym?: OptionFlag<string>;
+  comments?: OptionFlag<string>;
+  workflow?: OptionFlag<PacGetWorkflowEnum>;
+  name?: OptionFlag<string>;
 };
 
 /**
@@ -321,7 +322,12 @@ export function getFlagsForEndpoint(argv: string[]): FlagOptions {
             testedBy: Flags.string({ char: 'b', description: 'The person that conducted the test (Last Name, First)', required: true }),
             testDate: Flags.string({ char: 't', description: 'The date test was conducted, Unix time format', required: true }),
             description: Flags.string({ char: 'd', description: 'The description of test result. 4000 Characters', required: true }),
-            complianceStatus: Flags.string({ char: 'S', description: 'The compliance status of the test result', options: ['Compliant', 'Non-Compliant', 'Not Applicable'], required: true }),
+            complianceStatus: Flags.custom<TestResultsGetComplianceStatusEnum>()({
+              char: 'S',
+              description: 'The compliance status of the test result',
+              options: ['Compliant', 'Non-Compliant', 'Not Applicable'] satisfies TestResultsGetComplianceStatusEnum[],
+              required: true,
+            }),
           };
           break;
         }
@@ -359,7 +365,12 @@ export function getFlagsForEndpoint(argv: string[]): FlagOptions {
         case 'pac': {
           flagObj = {
             systemId: Flags.integer({ char: 's', description: 'The system identification number', required: true }),
-            workflow: Flags.string({ char: 'w', description: 'The appropriate workflow', options: ['Assess and Authorize', 'Assess Only', 'Security Plan Approval'], required: true }),
+            workflow: Flags.custom<PacGetWorkflowEnum>()({
+              char: 'w',
+              description: 'The appropriate workflow',
+              options: ['Assess and Authorize', 'Assess Only', 'Security Plan Approval'] satisfies PacGetWorkflowEnum[],
+              required: true,
+            }),
             name: Flags.string({ char: 'n', description: 'The control package name', required: true }),
             comments: Flags.string({ char: 'c', description: 'The control approval chain comments', required: true }),
           };
@@ -1741,7 +1752,7 @@ This function checks if the specified directory exists, and if not, it creates t
 It then writes the provided data to a file within that directory. If an error occurs during
 the file writing process, an error message is logged to the console.
 */
-export function saveFile(dir: string, filename: string, data: any): void {
+export function saveFile(dir: string, filename: string, data: string): void {
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir);
   }

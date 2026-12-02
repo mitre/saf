@@ -1,6 +1,7 @@
 import fs from 'fs';
 import type { ContextualizedEvaluation } from 'inspecjs';
-import _ from 'lodash';
+import isString from 'lodash/isString';
+import mean from 'lodash/mean';
 import { getMarkdownTable, Align, type Table } from 'markdown-table-ts';
 import YAML from 'yaml';
 import { basename } from '../global';
@@ -71,7 +72,7 @@ export function createPrintableSummary(
   return {
     profileName,
     resultSets: extractResultSets(execJSONs, profileName),
-    compliance: _.mean(complianceScores[profileName]),
+    compliance: mean(complianceScores[profileName]),
     ...profileMetrics,
   };
 }
@@ -179,8 +180,8 @@ export function generateMarkdownTable(item: Data | PrintableSummary, shouldInclu
   const myAlignment: Align[] = [Align.Left, Align.Center, Align.Center, Align.Center, Align.Center, Align.Center];
 
   // Include the profileName as a Markdown header before the table if shouldIncludeTableTitles is true
-  const profile_name = typeof item.profileName === 'string' ? item.profileName : 'Evalueated Profile';
-  const title = shouldIncludeTableTitles ? `# ${profile_name}\n\n` : '';
+  const profileName: string = isString(item.profileName) ? item.profileName : 'Evaluated Profile';
+  const title = shouldIncludeTableTitles ? `# ${profileName}\n\n` : '';
   return title + getMarkdownTable({
     table: myTable,
     alignment: myAlignment,
@@ -199,7 +200,7 @@ The values in the table are extracted from the data object.
 @returns An array of strings, each representing a Markdown table.
 */
 export function convertToMarkdown(data: DataOrArray, shouldIncludeTableTitles: boolean): string[] {
-  logger.verbose('In convertTomarkdown');
+  logger.verbose('In convertToMarkdown');
   return Array.isArray(data) ? data.map(item => generateMarkdownTable(item, shouldIncludeTableTitles)) : [generateMarkdownTable(data, shouldIncludeTableTitles)];
 }
 

@@ -21,7 +21,7 @@ describe('Test twistlock', () => {
     expect(omitHDFChangingFields(converted)).to.eql(omitHDFChangingFields(sample));
   });
 
-  it('hdf-converter output test', async () => {
+  it('hdf-converter output test - coderepo', async () => {
     await runCommand<{ name: string }>([
       'convert twistlock2hdf',
       '-i',

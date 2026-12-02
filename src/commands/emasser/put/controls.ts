@@ -3,7 +3,7 @@ import { readFile } from 'fs/promises';
 import { ControlsApi } from '@mitre/emass_client';
 import { Command, Flags } from '@oclif/core';
 import { colorize } from 'json-colorizer';
-import _ from 'lodash';
+import isPlainObject from 'lodash/isPlainObject';
 import { ApiConnection } from '../../../utils/emasser/api_connection';
 import { outputFormat } from '../../../utils/emasser/output_formatter';
 import { displayError, getFlagsForEndpoint, getJsonExamples, printHelpMsg, printRedMsg } from '../../../utils/emasser/utilities';
@@ -344,8 +344,8 @@ export default class EmasserPutControls extends Command {
       if (Array.isArray(data)) {
         // Generate the put request object based on business logic
         requestBodyArray.push(...data.map(dataObject => generateBodyObj(dataObject)));
-      } else if (data !== null && _.isObject(data)) {
-        const dataObject: Controls = data;
+      } else if (isPlainObject(data)) {
+        const dataObject = data as Controls;
         // Generate the put request object based on business logic
         requestBodyArray.push(generateBodyObj(dataObject));
       } else {

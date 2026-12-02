@@ -252,25 +252,20 @@ describe('Test eMASSer API CLI (GET) commands', () => {
   });
 
   it('Successfully tested endpoint - Artifacts (export)', async () => {
-    const getArtifacs = new ArtifactsExportApi(mocServer.configuration, mocServer.basePath, mocServer.axiosInstances);
-    let responseDataObj: Map<string, unknown>;
+    const getArtifacts = new ArtifactsExportApi(mocServer.configuration, mocServer.basePath, mocServer.axiosInstances);
+    let response: Awaited<ReturnType<ArtifactsExportApi['getSystemArtifactsExport']>> | typeof testOk;
     try {
-      const response: unknown = await getArtifacs.getSystemArtifactsExport(34, 'thisfile', false);
-      if (typeof response === 'object' && response !== null) {
-        responseDataObj = new Map(Object.entries(response as Record<string, unknown>));
-      } else {
-        throw new Error('Unexpected response type');
-      }
+      response = await getArtifacts.getSystemArtifactsExport(34, 'thisfile', false);
     } catch (error: unknown) {
       const errorMsg = getErrorMessage(error);
       if (!errorMsg.includes('unexpected end of file')) {
         console.error(errorMsg);
       }
 
-      responseDataObj = new Map(Object.entries(testOk));
+      response = testOk;
     }
-    expect(responseDataObj.get('status')).to.equal(200);
-    expect(responseDataObj.get('statusText')).to.equal('OK');
+    expect(response.status).to.equal(200);
+    expect(response.statusText).to.equal('OK');
   });
 
   it('Successfully tested endpoint - CAC', async () => {

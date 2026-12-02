@@ -1,9 +1,10 @@
 import fs from 'fs';
 import {
   type AwsSecurityFindingFilters,
-  type DescribeStandardsControlsCommandOutput,
-  type GetEnabledStandardsCommandOutput,
-  SecurityHub,
+  paginateDescribeStandardsControls,
+  paginateGetEnabledStandards,
+  paginateGetFindings,
+  SecurityHubClient,
   type SecurityHubClientConfig,
   type StandardsControl,
   type StandardsSubscription,
@@ -12,7 +13,6 @@ import { Flags } from '@oclif/core';
 import { ASFFResults as Mapper, INPUT_TYPES } from '@mitre/hdf-converters';
 import { NodeHttpHandler } from '@smithy/node-http-handler';
 import https from 'https';
-import _ from 'lodash';
 import { checkInput, checkSuffix, resolveSafeChild, safeFilename } from '../../utils/global';
 import { createWinstonLogger } from '../../utils/logging';
 import { BaseCommand } from '../../utils/oclif/base_command';
@@ -169,10 +169,7 @@ export default class ASFF2HDF extends BaseCommand<typeof ASFF2HDF> {
         }),
       };
       // Create our SecurityHub client
-      const client = new SecurityHub(clientOptions);
-      // Pagination
-      let nextToken;
-      let isFirstPage = true;
+      const client = new SecurityHubClient(clientOptions);
       let filters: AwsSecurityFindingFilters = {};
 
       // Filter by target name
@@ -185,43 +182,23 @@ export default class ASFF2HDF extends BaseCommand<typeof ASFF2HDF> {
       }
 
       logger.info('Starting collection of Findings');
-      const queryParams: Record<string, unknown> = {
+      const findingsPages = paginateGetFindings({ client }, {
         Filters: filters,
         MaxResults: API_MAX_RESULTS,
-      };
-      // Get findings
-      while (isFirstPage || nextToken !== undefined) {
-        isFirstPage = false;
-        logger.debug(`Querying for NextToken: ${nextToken}`);
-        _.set(queryParams, 'NextToken', nextToken);
-
-        const findingsResult = await client.getFindings(queryParams);
+      });
+      for await (const findingsResult of findingsPages) {
         logger.debug(
           `Received: ${findingsResult.Findings?.length} findings`,
         );
         if (findingsResult.Findings) {
           findings.push(...findingsResult.Findings.map(finding => JSON.stringify(finding)));
         }
-
-        nextToken = findingsResult.NextToken;
       }
-
-      nextToken = undefined;
-      isFirstPage = true;
 
       logger.info('Starting collection of enabled security standards');
       const enabledStandards: StandardsSubscription[] = [];
-
-      // Get active security standards subscriptions (enabled standards)
-      while (isFirstPage || nextToken !== undefined) {
-        isFirstPage = false;
-        logger.debug(`Querying for NextToken: ${nextToken}`);
-        // type system seems to think that this call / the result is from the callback variant of the function instead of the promise based one and throwing fits
-        const enabledStandardsResult: GetEnabledStandardsCommandOutput
-          = await client.getEnabledStandards({
-            NextToken: nextToken,
-          });
-
+      const enabledStandardsPages = paginateGetEnabledStandards({ client }, {});
+      for await (const enabledStandardsResult of enabledStandardsPages) {
         logger.debug(
           `Received: ${enabledStandardsResult.StandardsSubscriptions?.length} standards`,
         );
@@ -230,26 +207,16 @@ export default class ASFF2HDF extends BaseCommand<typeof ASFF2HDF> {
             ...enabledStandardsResult.StandardsSubscriptions,
           );
         }
-
-        nextToken = enabledStandardsResult.NextToken;
       }
 
-      securityHub = [];
-
       // Describe the controls to give context to the mapper
-      for (const standard of enabledStandards) {
-        nextToken = undefined;
-        isFirstPage = true;
+      securityHub = await Promise.all(enabledStandards.map(async (standard) => {
         const standardsControls: StandardsControl[] = [];
-
-        while (isFirstPage || nextToken !== undefined) {
-          isFirstPage = false;
-          logger.debug(`Querying for NextToken: ${nextToken}`);
-          const standardsControlsResult: DescribeStandardsControlsCommandOutput
-            = await client.describeStandardsControls({
-              StandardsSubscriptionArn: standard.StandardsSubscriptionArn,
-              NextToken: nextToken || '',
-            });
+        const controlsPages = paginateDescribeStandardsControls({ client }, {
+          StandardsSubscriptionArn: standard.StandardsSubscriptionArn,
+          NextToken: '',
+        });
+        for await (const standardsControlsResult of controlsPages) {
           logger.info(
             `Received: ${standardsControlsResult.Controls?.length} Controls`,
           );
@@ -257,12 +224,10 @@ export default class ASFF2HDF extends BaseCommand<typeof ASFF2HDF> {
           if (standardsControlsResult.Controls) {
             standardsControls.push(...standardsControlsResult.Controls);
           }
-
-          nextToken = standardsControlsResult.NextToken;
         }
 
-        securityHub.push(JSON.stringify({ Controls: standardsControls }));
-      }
+        return JSON.stringify({ Controls: standardsControls });
+      }));
     } else {
       throw new Error(
         'Please select an input file or --aws to pull findings from AWS',
@@ -274,11 +239,11 @@ export default class ASFF2HDF extends BaseCommand<typeof ASFF2HDF> {
     const results = converter.toHdf();
 
     fs.mkdirSync(flags.output);
-    _.forOwn(results, (result, filename) => {
+    for (const [filename, result] of Object.entries(results)) {
       fs.writeFileSync(
         resolveSafeChild(flags.output, safeFilename(checkSuffix(filename))),
         JSON.stringify(result, null, 2),
       );
-    });
+    }
   }
 }

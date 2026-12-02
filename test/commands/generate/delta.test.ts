@@ -2,7 +2,7 @@ import { runCommand } from '@oclif/test';
 import fs from 'fs';
 import path from 'path';
 import tmp from 'tmp';
-import { assert, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 // Functional tests
 describe('Test generate delta command', { concurrent: false }, () => {
@@ -105,9 +105,7 @@ describe('Test generate delta command', { concurrent: false }, () => {
       '-r',
       `${tmpobj.name}/RHEL_7/my-report.md`,
     ]);
-    const isReportFile = fs.lstatSync((`${tmpobj.name}/RHEL_7/my-report.md`)).isFile();
-    assert.isTrue(isReportFile);
-    // expect(fs.lstatSync((`${tmpobj.name}/RHEL_7/my-report.md`)).isFile()).to.be.true
+    expect(fs.lstatSync(`${tmpobj.name}/RHEL_7/my-report.md`).isFile()).toBe(true);
   });
 
   // should generate a report for the delta process, place the report on default directory
@@ -123,8 +121,7 @@ describe('Test generate delta command', { concurrent: false }, () => {
       '-r',
       tmpobj.name,
     ]);
-    const isFile = fs.lstatSync((`${tmpobj.name}/delta.md`)).isFile();
-    assert.isTrue(isFile);
+    expect(fs.lstatSync(`${tmpobj.name}/delta.md`).isFile()).toBe(true);
   });
 
   it('should require --inspecPath when using fuzzy logic to match and map controls', async () => {
@@ -145,21 +142,34 @@ describe('Test generate delta command', { concurrent: false }, () => {
   });
 
   // should process delta using the fuzzy logic
-  it('should generate the correct number of controls using fuzzy logic to match and map controls', async () => {
-    const { stdout } = await runCommand<{ name: string }>([
+  it('should generate the correct number of controls using fuzzy logic to match and map controls', async ({ onTestFinished }) => {
+    const tempWorkspace = tmp.dirSync({
+      unsafeCleanup: true,
+      ...(process.platform === 'win32' && { tmpdir: process.cwd() }),
+    });
+    onTestFinished(tempWorkspace.removeCallback);
+    const fixtureDir = path.resolve('./test/sample_data/inspec/json/profile_and_controls');
+    const profileDir = path.join(tempWorkspace.name, 'mapping-input');
+    const controlsDir = path.join(profileDir, 'controls');
+    const outputDir = path.join(tempWorkspace.name, 'mapping-output');
+    fs.cpSync(path.join(fixtureDir, 'windows_server_2019_v1r3_mini_controls'), controlsDir, { recursive: true });
+    fs.copyFileSync(path.join(fixtureDir, 'inspec.yml'), path.join(profileDir, 'inspec.yml'));
+
+    const { error, stdout } = await runCommand<{ name: string }>([
       'generate delta',
       '-J',
-      path.resolve('./test/sample_data/inspec/json/profile_and_controls/Windows_Server_2019_v1r3_mini-profile.json'),
+      path.join(fixtureDir, 'Windows_Server_2019_v1r3_mini-profile.json'),
       '-I',
       'cinc-auditor',
       '-X',
       path.resolve('./test/sample_data/xccdf/stigs/Windows_Server_2022_V2R1_mini-sample-xccdf.xml'),
       '-o',
-      tmpobj.name,
+      `"${outputDir}"`,
       '-M',
       '-c',
-      path.resolve('./test/sample_data/inspec/json/profile_and_controls/windows_server_2019_v1r3_mini_controls/'),
+      `"${controlsDir}"`,
     ]);
+    expect(error, stdout).toBeUndefined();
     expect(stdout).to.include('Total Controls Available for Delta:  5');
     expect(stdout).to.include('Total Controls Found on XCCDF:  5');
     expect(stdout).to.include('Match Controls:  5');
@@ -168,5 +178,9 @@ describe('Test generate delta command', { concurrent: false }, () => {
     expect(stdout).to.include('Best Match Candidate:  V-93205 --> SV-254240');
     expect(stdout).to.include('Best Match Candidate:  V-93207 --> SV-254241');
     expect(stdout).to.include('Best Match Candidate:  V-93461 --> SV-254242');
+
+    const delta = JSON.parse(fs.readFileSync(path.join(outputDir, 'delta.json'), 'utf8'));
+    const expectedLinks = JSON.parse(fs.readFileSync(path.join(fixtureDir, 'Windows_Server_2019_to_2022_mini-expected-links.json'), 'utf8'));
+    expect(delta.links).toMatchObject(expectedLinks);
   });
 });

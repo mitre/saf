@@ -3,7 +3,10 @@ import { readFile } from 'fs/promises';
 import { ContainerScanResultsApi } from '@mitre/emass_client';
 import { Command, Flags } from '@oclif/core';
 import { colorize } from 'json-colorizer';
-import _ from 'lodash';
+import isNumber from 'lodash/isNumber';
+import isPlainObject from 'lodash/isPlainObject';
+import isString from 'lodash/isString';
+import merge from 'lodash/merge';
 import { ApiConnection } from '../../../utils/emasser/api_connection';
 import { outputFormat } from '../../../utils/emasser/output_formatter';
 import { displayError, getFlagsForEndpoint, getJsonExamples, printRedMsg } from '../../../utils/emasser/utilities';
@@ -101,7 +104,7 @@ Combines JSON examples from 'container_scans-required' and
                   optional container scan examples.
 */
 function getAllJsonExamples(): string {
-  return JSON.stringify(_.merge({}, getJsonExamples('container_scans-required'), getJsonExamples('container_scans-optional')));
+  return JSON.stringify(merge({}, getJsonExamples('container_scans-required'), getJsonExamples('container_scans-optional')));
 }
 
 /**
@@ -218,13 +221,9 @@ function addOptionalFields(bodyObject: ContainerResource, dataObj: ContainerReso
     bodyObject.podName = dataObj.podName;
   }
 
-  // Add optional tags objects if available
-  if (dataObj.tags && typeof dataObj.tags === 'object') {
-    const tagsObj: Tags = {};
-    for (const key of Object.keys(dataObj.tags)) {
-      tagsObj[key] = dataObj.tags?.[key]; // Ensure type safety
-    }
-    bodyObject.tags = tagsObj;
+  if (isPlainObject(dataObj.tags)) {
+    bodyObject.tags = {};
+    Object.assign(bodyObject.tags, dataObj.tags);
   }
 
   const benchmarksArray: Benchmarks[] = [];
@@ -268,7 +267,7 @@ function addOptionalFields(bodyObject: ContainerResource, dataObj: ContainerReso
 Checks if the given object is a valid ContainerResource.
 
 A valid ContainerResource is an object that:
-- Is of type 'object' and not null.
+- Is a plain object.
 - Contains the properties 'containerId', 'containerName', 'time', and 'benchmarks'.
 - The 'containerId' property is a string.
 - The 'containerName' property is a string.
@@ -279,16 +278,15 @@ A valid ContainerResource is an object that:
 @returns True if the object is a valid ContainerResource, false otherwise.
 */
 function isValidContainerResource(obj: unknown): obj is ContainerResource {
-  return typeof obj === 'object'
-    && obj !== null
-    && 'containerId' in obj
-    && 'containerName' in obj
-    && 'time' in obj
-    && 'benchmarks' in obj
-    && typeof (obj as ContainerResource).containerId === 'string'
-    && typeof (obj as ContainerResource).containerName === 'string'
-    && typeof (obj as ContainerResource).time === 'number'
-    && Array.isArray((obj as ContainerResource).benchmarks);
+  if (!isPlainObject(obj)) {
+    return false;
+  }
+
+  const resource = obj as Partial<ContainerResource>;
+  return isString(resource.containerId)
+    && isString(resource.containerName)
+    && isNumber(resource.time)
+    && Array.isArray(resource.benchmarks);
 }
 
 const CMD_HELP = 'saf emasser post container_scans -h or --help';
@@ -353,7 +351,7 @@ export default class EmasserContainerScans extends Command {
             process.exit(1);
           }
         }
-      } else if (typeof data === 'object' && data !== null && isValidContainerResource(data)) {
+      } else if (isValidContainerResource(data)) {
         processContainerResource(data);
       } else {
         console.error('\u{1B}[91m» Invalid data format in Container Scan Results JSON file.\u{1B}[0m');

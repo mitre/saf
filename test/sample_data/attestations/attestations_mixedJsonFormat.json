@@ -1,0 +1,10 @@
+[
+  {
+    "control_id": "SV-230223",
+    "explanation": "Attestation from the second input file",
+    "frequency": "1d",
+    "status": "passed",
+    "updated": "3000-01-01",
+    "updated_by": "John Doe"
+  }
+]

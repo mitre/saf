@@ -1,4 +1,6 @@
-import _ from 'lodash';
+import get from 'lodash/get';
+import isString from 'lodash/isString';
+import merge from 'lodash/merge';
 import { ApiConfig } from './api_config';
 
 /**
@@ -36,7 +38,7 @@ function convertEpochToDateTime(dataObject: object): object {
       const hash_array: object[] = [];
       const data_array: object[] = Object.values(dataObject[key]);
       for (const dataObj of data_array) {
-        if (typeof data_array[0] === 'string') {
+        if (isString(data_array[0])) {
           hash_array.push(dataObj);
         } else {
           const jsonObj = convertEpochToDateTime(dataObj);
@@ -100,25 +102,17 @@ export function outputFormat(data: object, shouldConvert = true): string {
 
   try {
     if (Object.hasOwn(data, 'headers')) {
-      // Need to use the non null assertion (!) or return and empty objet as _.get can return undefined
-      formatDataObj = _.get(data, 'data') || {};
+      formatDataObj = get(data, 'data') || {};
     }
 
     if (shouldConvert) {
-      const paginationObj = { pagination: _.get(formatDataObj, 'pagination') };
+      const paginationObj = { pagination: formatDataObj.pagination };
 
       if (shouldHideNulls) {
         const newData: Record<string, any> = {};
 
         const mergeWithoutNulls = (key1: string) => {
           switch (key1) {
-            // Process the 'meta' content
-            case 'meta': {
-              const jsonData: Record<string, any> = { [key1]: formatDataObj[key1] };
-              _.merge(newData, jsonData);
-              break;
-            }
-
             // Process the 'data' content
             case 'data': {
               // data: is an array of objects
@@ -130,14 +124,14 @@ export function outputFormat(data: object, shouldConvert = true): string {
                   hash_array.push(jsonData);
                 }
 
-                _.merge(newData, { data: hash_array });
+                merge(newData, { data: hash_array });
               // data: is NOT an array of objects, it is a simple object
               } else {
                 const jsonData: Record<string, any> = {};
                 const obj: object = formatDataObj[key1];
                 // If we have a data key/pair of null
                 if (formatDataObj[key1] === null) {
-                  _.merge(newData, { data: null });
+                  merge(newData, { data: null });
                 } else {
                   for (const key2 of (Object.keys(obj) as (keyof typeof obj)[])) {
                     if (Array.isArray(obj[key2])) {
@@ -154,7 +148,7 @@ export function outputFormat(data: object, shouldConvert = true): string {
                     }
                   }
                   const dataObj: Record<string, any> = { data: jsonData };
-                  _.merge(newData, dataObj);
+                  merge(newData, dataObj);
                 }
               }
 
@@ -164,14 +158,14 @@ export function outputFormat(data: object, shouldConvert = true): string {
 
             // Process the 'pagination' content
             case 'pagination': {
-              _.merge(newData, paginationObj);
+              merge(newData, paginationObj);
               break;
             }
 
-            // Process any other key-pair not specified
+            // Handle 'meta' and any unrecognized response keys.
             default: {
               const jsonData: Record<string, any> = { [key1]: formatDataObj[key1] };
-              _.merge(newData, jsonData);
+              merge(newData, jsonData);
               break;
             }
           }
@@ -189,12 +183,6 @@ export function outputFormat(data: object, shouldConvert = true): string {
         const mergeFormattedDates = (key1: string) => {
           const jsonData: Record<string, any> = {};
           switch (key1) {
-            case 'meta': {
-              jsonData[key1] = formatDataObj[key1];
-              _.merge(newData, jsonData);
-              break;
-            }
-
             case 'data': {
               if (Array.isArray(formatDataObj[key1])) {
                 const data_array: object[] = Object.values(formatDataObj[key1]);
@@ -204,7 +192,7 @@ export function outputFormat(data: object, shouldConvert = true): string {
                   hash_array.push(jsonData);
                 }
 
-                _.merge(newData, { data: hash_array });
+                merge(newData, { data: hash_array });
                 formatDataObj = newData;
               } else {
                 const obj: object = formatDataObj[key1];
@@ -228,18 +216,19 @@ export function outputFormat(data: object, shouldConvert = true): string {
               }
 
               dataObj.data = jsonData;
-              _.merge(newData, dataObj);
+              merge(newData, dataObj);
               break;
             }
 
             case 'pagination': {
-              _.merge(newData, paginationObj);
+              merge(newData, paginationObj);
               break;
             }
 
+            // Handle 'meta' and any unrecognized response keys.
             default: {
               jsonData[key1] = formatDataObj[key1];
-              _.merge(newData, jsonData);
+              merge(newData, jsonData);
               break;
             }
           }
@@ -252,8 +241,8 @@ export function outputFormat(data: object, shouldConvert = true): string {
       }
     }
 
-    return typeof formatDataObj === 'string' ? formatDataObj : JSON.stringify(formatDataObj, null, 2);
+    return isString(formatDataObj) ? formatDataObj.valueOf() : JSON.stringify(formatDataObj, null, 2);
   } catch {
-    return typeof formatDataObj === 'string' ? formatDataObj : JSON.stringify(formatDataObj, null, 2);
+    return isString(formatDataObj) ? formatDataObj.valueOf() : JSON.stringify(formatDataObj, null, 2);
   }
 }

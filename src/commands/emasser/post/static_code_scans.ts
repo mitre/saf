@@ -8,7 +8,7 @@ import type {
 } from '@mitre/emass_client/dist/api';
 import { Command, Flags } from '@oclif/core';
 import { colorize } from 'json-colorizer';
-import _ from 'lodash';
+import isPlainObject from 'lodash/isPlainObject';
 import { ApiConnection } from '../../../utils/emasser/api_connection';
 import { outputFormat } from '../../../utils/emasser/output_formatter';
 import { displayError, getFlagsForEndpoint, getJsonExamples, printRedMsg } from '../../../utils/emasser/utilities';
@@ -25,11 +25,17 @@ Generates a JSON string based on the provided action.
 */
 function getAllJsonExamples(action: string): string {
   if (action === 'add') {
-    return JSON.stringify(_.merge({}, getJsonExamples('scan_findings-application'), getJsonExamples('scan_findings-applicationFindings')));
+    return JSON.stringify({
+      ...getJsonExamples('scan_findings-application'),
+      ...getJsonExamples('scan_findings-applicationFindings'),
+    });
   }
 
   if (action === 'clear') {
-    return JSON.stringify(_.merge({}, getJsonExamples('scan_findings-application'), getJsonExamples('scan_findings-clearFindings')));
+    return JSON.stringify({
+      ...getJsonExamples('scan_findings-application'),
+      ...getJsonExamples('scan_findings-clearFindings'),
+    });
   }
 
   return '';
@@ -190,16 +196,10 @@ export default class EmasserPostStaticCodeScans extends Command {
         process.exit(1);
       }
 
-      // Ensure `data` is either an array or object before using it
-      if (!data || (typeof data !== 'object' && !Array.isArray(data))) {
-        console.error('\u{1B}[91m» Invalid data format: Expected an object or array.\u{1B}[0m');
-        process.exit(1);
-      }
-
       // Create request body based on key/pair values provide in the input file
       if (Array.isArray(data)) {
         for (const item of data) {
-          if (typeof item !== 'object' || item === null) {
+          if (!isPlainObject(item)) {
             console.error('\u{1B}[91m» Invalid item in array: Expected an object.\u{1B}[0m');
             process.exit(1);
           }
@@ -212,8 +212,7 @@ export default class EmasserPostStaticCodeScans extends Command {
             process.exit(1);
           }
         }
-      } else if (typeof data === 'object') {
-        // Ensure it's a valid object
+      } else if (isPlainObject(data)) {
         const dataObject = data as StaticCodeRequest;
         try {
           const bodyObj = addApplicationToRequestBody(dataObject);
@@ -222,6 +221,9 @@ export default class EmasserPostStaticCodeScans extends Command {
         } catch {
           process.exit(1);
         }
+      } else {
+        console.error('\u{1B}[91m» Invalid data format: Expected an object or array.\u{1B}[0m');
+        process.exit(1);
       }
     } else {
       console.error('\u{1B}[91m» Static Code Scans data file (.json) not found or invalid:', flags.dataFile, '\u{1B}[0m');

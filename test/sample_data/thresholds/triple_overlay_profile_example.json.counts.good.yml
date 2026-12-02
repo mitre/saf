@@ -9,7 +9,7 @@ passed:
     min: 15
   low:
     min: 1
-  total: 19
+  total: "1.9e1"
 failed:
   critical:
     max: 0

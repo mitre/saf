@@ -227,7 +227,7 @@ describe('getDescription', () => {
     };
     const key = 'nonexistent';
     const result = getDescription(descriptions, key);
-    expect(result).toEqual(undefined);
+    expect(result).toBeUndefined();
   });
 
   it('should return the description associated with a given key from an array', () => {
@@ -249,7 +249,7 @@ describe('getDescription', () => {
     ];
     const key = 'nonexistent';
     const result = getDescription(descriptions, key);
-    expect(result).toEqual(undefined);
+    expect(result).toBeUndefined();
   });
 });
 

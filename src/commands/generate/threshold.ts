@@ -1,7 +1,8 @@
 import fs from 'fs';
 import { Flags } from '@oclif/core';
 import { convertFileContextual, type ContextualizedProfile } from 'inspecjs';
-import _ from 'lodash';
+import get from 'lodash/get';
+import set from 'lodash/set';
 import YAML from 'yaml';
 import type { ThresholdValues } from '../../types/threshold';
 import { calculateCompliance, extractStatusCounts, getControlIdMap, renameStatusName, severityTargetsObject } from '../../utils/threshold';
@@ -25,17 +26,22 @@ export default class GenerateThreshold extends BaseCommand<typeof GenerateThresh
 
   async run() {
     const { flags } = await this.parse(GenerateThreshold);
-    const thresholds: ThresholdValues = {};
     const parsedExecJSON = convertFileContextual(fs.readFileSync(flags.input, 'utf8'));
     const parsedProfile = parsedExecJSON.contains[0] as ContextualizedProfile;
     const overallStatusCounts = extractStatusCounts(parsedProfile);
     const overallCompliance = calculateCompliance(overallStatusCounts);
 
     // Overall compliance counts
-    _.set(thresholds, 'compliance.min', overallCompliance);
-    if (flags.exact) {
-      _.set(thresholds, 'compliance.max', overallCompliance);
-    }
+    const thresholds: Required<ThresholdValues> = {
+      compliance: flags.exact
+        ? { min: overallCompliance, max: overallCompliance }
+        : { min: overallCompliance },
+      passed: {},
+      failed: {},
+      skipped: {},
+      error: {},
+      no_impact: {},
+    };
 
     // Severity counts
     for (const [severity, severityTargets] of Object.entries(severityTargetsObject)) {
@@ -44,18 +50,17 @@ export default class GenerateThreshold extends BaseCommand<typeof GenerateThresh
         const [statusName, , thresholdType] = severityTarget.split('.');
         const defaultThresholdType = statusName === 'passed' ? 'min' : 'max';
         if (thresholdType === defaultThresholdType || flags.exact) {
-          _.set(thresholds, severityTarget, _.get(severityStatusCounts, renameStatusName(statusName)));
+          set(thresholds, severityTarget, get(severityStatusCounts, renameStatusName(statusName)));
         }
       }
     }
 
     // Total counts
-    const severityStatusCounts = extractStatusCounts(parsedProfile);
-    _.set(thresholds, 'passed.total.min', severityStatusCounts.Passed);
-    _.set(thresholds, 'failed.total.max', severityStatusCounts.Failed);
-    _.set(thresholds, 'skipped.total.max', severityStatusCounts['Not Reviewed']);
-    _.set(thresholds, 'error.total.max', severityStatusCounts['Profile Error']);
-    _.set(thresholds, 'no_impact.total.max', severityStatusCounts['Not Applicable']);
+    thresholds.passed.total = { min: overallStatusCounts.Passed };
+    thresholds.failed.total = { max: overallStatusCounts.Failed };
+    thresholds.skipped.total = { max: overallStatusCounts['Not Reviewed'] };
+    thresholds.error.total = { max: overallStatusCounts['Profile Error'] };
+    thresholds.no_impact.total = { max: overallStatusCounts['Not Applicable'] };
 
     // Expected control ID status and severity
     if (flags.generateControlIds) {

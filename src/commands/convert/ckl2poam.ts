@@ -1,7 +1,7 @@
 import { mkdir, readFile } from 'fs/promises';
 import { Flags } from '@oclif/core';
 import { XMLParser } from 'fast-xml-parser';
-import _ from 'lodash';
+import isString from 'lodash/isString';
 import moment from 'moment';
 import promptSync from 'prompt-sync';
 import XlsxPopulate from 'xlsx-populate';
@@ -120,11 +120,11 @@ export default class CKL2POAM extends BaseCommand<typeof CKL2POAM> {
         parseTagValue: false,
         parseAttributeValue: false,
         isArray: (name, jpath, isLeafNode, isAttribute) => {
-          return !isAttribute && _.isString(jpath) && jpath.includes('.');
+          return !isAttribute && isString(jpath) && jpath.includes('.');
         },
         trimValues: false,
         tagValueProcessor: (_tagName, tagValue) => {
-          return typeof tagValue === 'string' && tagValue.includes('\n') && tagValue.trim().length === 0 ? '' : tagValue;
+          return isString(tagValue) && tagValue.includes('\n') && tagValue.trim().length === 0 ? '' : tagValue;
         },
       });
       try {

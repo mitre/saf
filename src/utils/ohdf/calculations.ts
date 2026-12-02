@@ -1,5 +1,7 @@
 import type { ContextualizedEvaluation, ContextualizedProfile } from 'inspecjs';
-import _ from 'lodash';
+import get from 'lodash/get';
+import isNumber from 'lodash/isNumber';
+import set from 'lodash/set';
 import { createWinstonLogger } from '../logging';
 import { calculateCompliance, extractStatusCounts, flattenProfileSummary, renameStatusName, severityTargetsObject } from '../threshold';
 
@@ -23,9 +25,10 @@ export function calculateComplianceScoresForExecJSONs(execJSONs: Record<string, 
     const profileName = parsedProfile.data.name;
     const overallStatusCounts = extractStatusCounts(parsedProfile);
     const overallCompliance = calculateCompliance(overallStatusCounts);
-    const existingCompliance = _.get(complianceScores, profileName) || [];
+    const existingCompliance = get(complianceScores, profileName) || [];
     existingCompliance.push(overallCompliance);
-    _.set(complianceScores, `["${profileName.replaceAll('"', String.raw`\"`)}"]`, existingCompliance);
+    const escapedProfileName = profileName.replaceAll('"', String.raw`\"`);
+    set(complianceScores, `["${escapedProfileName}"]`, existingCompliance);
   }
   return complianceScores;
 }
@@ -39,12 +42,13 @@ export function calculateTotalCountsForSummaries(summaries: Record<string, Recor
   logger.verbose('In calculateTotalCountsForSummaries');
   const totals: Record<string, Record<string, number>> = {};
   for (const [profileName, profileSummaries] of Object.entries(summaries)) {
+    const escapedProfileName = profileName.replaceAll('"', String.raw`\"`);
     for (const profileSummary of profileSummaries) {
       const flattened: Record<string, number> = flattenProfileSummary(profileSummary);
       for (const [key, value] of Object.entries(flattened)) {
-        const existingValue = _.get(totals, `${profileName}.${key}`, 0);
-        const total = typeof existingValue === 'number' ? existingValue + value : value;
-        _.set(totals, `["${profileName.replaceAll('"', String.raw`\"`)}"].${key}`, total);
+        const existingValue = get(totals, `${profileName}.${key}`, 0);
+        const total = isNumber(existingValue) ? existingValue + value : value;
+        set(totals, `["${escapedProfileName}"].${key}`, total);
       }
     }
   }
@@ -63,7 +67,7 @@ export function calculateSeverityCounts(summary: Record<string, Record<string, n
     const severityStatusCounts = extractStatusCounts(parsedProfile, severity);
     for (const severityTarget of severityTargets) {
       const [statusName, , thresholdType] = severityTarget.split('.');
-      _.set(summary, severityTarget.replace(`.${thresholdType}`, ''), _.get(severityStatusCounts, renameStatusName(statusName)));
+      set(summary, severityTarget.replace(`.${thresholdType}`, ''), get(severityStatusCounts, renameStatusName(statusName)));
     }
   }
 }
@@ -75,9 +79,9 @@ Calculates the total counts for the provided summary.
 */
 export function calculateTotalCounts(summary: Record<string, Record<string, number>>) {
   logger.verbose('In calculateTotalCounts');
-  for (const [type, counts] of Object.entries(summary)) {
+  for (const counts of Object.values(summary)) {
     const total = Object.values(counts).reduce((a, b) => a + b, 0);
-    _.set(summary, `${type}.total`, total);
+    counts.total = total;
   }
 }
 
@@ -95,7 +99,7 @@ export function calculateSummariesForExecJSONs(execJSONs: Record<string, Context
     const profileName = parsedProfile.data.name;
     calculateSeverityCounts(summary, parsedProfile);
     calculateTotalCounts(summary);
-    summaries[profileName] = (_.get(summaries, profileName) || []);
+    summaries[profileName] = get(summaries, profileName) || [];
     summaries[profileName].push(summary);
   }
   return summaries;

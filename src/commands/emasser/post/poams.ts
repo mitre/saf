@@ -4,7 +4,8 @@ import { POAMApi } from '@mitre/emass_client';
 import type { MilestonesGet } from '@mitre/emass_client/dist/api';
 import { Command, Flags } from '@oclif/core';
 import { colorize } from 'json-colorizer';
-import _ from 'lodash';
+import isPlainObject from 'lodash/isPlainObject';
+import some from 'lodash/some';
 import { ApiConnection } from '../../../utils/emasser/api_connection';
 import { outputFormat } from '../../../utils/emasser/output_formatter';
 import { displayError, getFlagsForEndpoint, getJsonExamples, printHelpMsg, printRedMsg } from '../../../utils/emasser/utilities';
@@ -393,7 +394,7 @@ function processBusinessLogic(bodyObject: Poams, dataObj: Poams): void {
         process.exit(1);
       // If we have a milestone, ensure the required fields are provided.
       }
-      if (!(_.some(dataObj.milestones, 'description')) || !(_.some(dataObj.milestones, 'scheduledCompletionDate'))) {
+      if (!some(dataObj.milestones, 'description') || !some(dataObj.milestones, 'scheduledCompletionDate')) {
         printRedMsg('Milestone object requires the following fields:');
         printRedMsg('    "milestones": [{"description": "The milestone description", "scheduledCompletionDate": Unix date format }], ');
         process.exit(1);
@@ -446,16 +447,16 @@ function processBusinessLogic(bodyObject: Poams, dataObj: Poams): void {
 
   // POC checks: If any poc information is provided all POC fields are required
   let missingFields = '';
-  if ((_.get(dataObj, 'pocFirstName') === undefined)) {
+  if (dataObj.pocFirstName === undefined) {
     missingFields = 'pocFirstName';
   }
-  if ((_.get(dataObj, 'pocLastName') === undefined)) {
+  if (dataObj.pocLastName === undefined) {
     missingFields += (missingFields === '') ? 'pocLastName' : ', pocLastName';
   }
-  if ((_.get(dataObj, 'pocEmail') === undefined)) {
+  if (dataObj.pocEmail === undefined) {
     missingFields += (missingFields === '') ? 'pocEmail' : ', pocEmail';
   }
-  if ((_.get(dataObj, 'pocPhoneNumber') === undefined)) {
+  if (dataObj.pocPhoneNumber === undefined) {
     missingFields += (missingFields === '') ? 'pocPhoneNumber' : ', pocPhoneNumber';
   }
   const totalPocMissingFields = missingFields.split(',').length;
@@ -533,7 +534,7 @@ export default class EmasserPostPoams extends Command {
       if (Array.isArray(data)) {
         // Generate the post request object based on business logic
         requestBodyArray.push(...data.map(dataObject => generateBodyObj(dataObject)));
-      } else if (_.isObject(data)) {
+      } else if (isPlainObject(data)) {
         const dataObject: Poams = data;
         // Generate the post request object based on business logic
         requestBodyArray.push(generateBodyObj(dataObject));

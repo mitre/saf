@@ -3,7 +3,7 @@ import { readFile } from 'fs/promises';
 import { HardwareBaselineApi } from '@mitre/emass_client';
 import { Command, Flags } from '@oclif/core';
 import { colorize } from 'json-colorizer';
-import _ from 'lodash';
+import isPlainObject from 'lodash/isPlainObject';
 import { ApiConnection } from '../../../utils/emasser/api_connection';
 import { outputFormat } from '../../../utils/emasser/output_formatter';
 import {
@@ -265,8 +265,8 @@ export default class EmasserHardwareBaseline extends Command {
       if (Array.isArray(data)) {
         // Generate the put request object
         requestBodyArray.push(...data.map(dataObject => generateBodyObj(dataObject)));
-      } else if (data !== null && _.isObject(data)) {
-        const dataObject: Hardware = data;
+      } else if (isPlainObject(data)) {
+        const dataObject = data as Hardware;
         // Generate the put request object
         requestBodyArray.push(generateBodyObj(dataObject));
       } else {
