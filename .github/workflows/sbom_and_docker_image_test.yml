@@ -38,7 +38,7 @@ jobs:
         run: docker run --rm saf:sbom
 
       - name: Inventory image
-        uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           image: docker:saf:sbom
           format: syft-json
@@ -47,7 +47,7 @@ jobs:
           upload-artifact: false
 
       - name: Identify vulnerabilities
-        uses: anchore/scan-action@27805bf3b4e84b4a5c980df22ed233c00390a439 # v7.4.2
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:
           sbom: ${{ runner.temp }}/syft.json
           output-format: cyclonedx-json
