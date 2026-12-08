@@ -1,3 +1,17 @@
+# Security Automation Framework
+
+The MITRE Security Automation Framework (SAF) brings together applications, techniques, libraries, and tools developed by MITRE and the security community to streamline security automation for systems and DevOps pipelines
+
+Covers the 5 capabilities
+
+,,,,
+
+
+,,,
+
+
+
+One of the tools are:
 # Security Automation Framework CLI
 
 The MITRE Security Automation Framework (SAF) Command Line Interface (CLI) brings together applications, techniques, libraries, and tools developed by MITRE and the security community to streamline security automation for systems and DevOps pipelines
