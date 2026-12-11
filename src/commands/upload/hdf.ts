@@ -8,14 +8,14 @@ import { createWinstonLogger } from '../../utils/logging';
 
 export default class UploadHDF extends BaseCommand<typeof UploadHDF> {
   static readonly usage
-    = '<%= command.id %> -i <hdf-scan-results-json>... -H <heimdall-host> -k <api-key> [-n <filename>] [-m <last-modified>] [-g <group-id>]... [-t <tag>]... [-p] [-L info|warn|debug|verbose] [-h]';
+    = '<%= command.id %> -i <hdf-scan-results-json>... -H <heimdall-host> -k <api-key> [-n <filename>] [-g <group-id>]... [-t <tag>]... [-p] [-L info|warn|debug|verbose] [-h]';
 
   static readonly description
     = 'Upload one or more Heimdall Data Format JSON file(s) to a running Heimdall2 instance';
 
   static readonly examples = [
     '<%= config.bin %> <%= command.id %> -i hdf_input.json -H https://heimdall.example.com -k <api-key>',
-    '<%= config.bin %> <%= command.id %> -i a.json -i b.json -H https://heimdall.example.com -k <api-key> -g <group-id>'
+    '<%= config.bin %> <%= command.id %> -i a.json -i b.json -H https://heimdall.example.com -k <api-key> -g <group-id>',
   ];
 
   static readonly flags = {
@@ -23,48 +23,42 @@ export default class UploadHDF extends BaseCommand<typeof UploadHDF> {
       char: 'i',
       required: true,
       multiple: true,
-      description: 'Input HDF JSON file(s)'
+      description: 'Input HDF JSON file(s)',
     }),
     host: Flags.string({
       char: 'H',
       required: true,
-      description: 'Heimdall2 instance URL, e.g. https://heimdall.example.com'
+      description: 'Heimdall2 instance URL, e.g. https://heimdall.example.com',
     }),
     apiKey: Flags.string({
       char: 'k',
       required: true,
-      description: 'Heimdall2 API key'
+      description: 'Heimdall2 API key',
     }),
     filename: Flags.string({
       char: 'n',
       required: false,
       description:
-        'Custom filename for the evaluation (only honored for single-file uploads)'
-    }),
-    lastModified: Flags.string({
-      char: 'm',
-      required: false,
-      description:
-        'Last modified timestamp (ISO 8601) applied to all uploaded files; defaults to each file\u2019s own mtime'
+        'Custom filename for the evaluation (only honored for single-file uploads)',
     }),
     groups: Flags.string({
       char: 'g',
       required: false,
       multiple: true,
-      description: 'Group ID(s) to attach the evaluation(s) to'
+      description: 'Group ID(s) to attach the evaluation(s) to',
     }),
     public: Flags.boolean({
       char: 'p',
       required: false,
       default: false,
-      description: 'Mark the evaluation(s) as public'
+      description: 'Mark the evaluation(s) as public',
     }),
     tags: Flags.string({
       char: 't',
       required: false,
       multiple: true,
-      description: 'Evaluation tag(s)'
-    })
+      description: 'Evaluation tag(s)',
+    }),
   };
 
   async run() {
@@ -75,16 +69,21 @@ export default class UploadHDF extends BaseCommand<typeof UploadHDF> {
     for (const input of flags.input) {
       formData.append('file', fs.createReadStream(input), basename(input));
     }
-    if (flags.input.length === 1 && flags.filename) {
-      formData.append('filename', flags.filename);
-    }
+    
+    //For multi-file uploads, Heimdall backend generates its own names for each file
+    formData.append('filename', flags.filename ?? basename(flags.input[0]));
+
     formData.append('public', String(flags.public));
-    formData.append(
-      'lastModified',
-      flags.lastModified ?? fs.statSync(flags.input[0]).mtime.toISOString()
+
+    const lastModifiedValues = flags.input.map(
+      (input) => fs.statSync(input).mtime?.toISOString() ?? '',
     );
-    for (const group of flags.groups ?? []) {
-      formData.append('groups[]', group);
+    if (lastModifiedValues.some((value) => value)) {
+      formData.append('lastModified', lastModifiedValues.join(','));
+    }
+
+    if (flags.groups) {
+       formData.append('groups', flags.groups.join(','));
     }
     for (const tag of flags.tags ?? []) {
       formData.append('evaluationTags[]', tag);
@@ -97,16 +96,16 @@ export default class UploadHDF extends BaseCommand<typeof UploadHDF> {
         {
           headers: {
             ...formData.getHeaders(),
-            Authorization: `Api-Key ${flags.apiKey}`
-          }
-        }
+            Authorization: `Api-Key ${flags.apiKey}`,
+          },
+        },
       );
       const results = Array.isArray(response.data)
         ? response.data
         : [response.data];
       for (const result of results) {
         logger.info(
-          `Uploaded evaluation ${result.id ?? ''} (${result.filename ?? 'unknown filename'})`
+          `Uploaded evaluation ${result.id ?? ''} (${result.filename ?? 'unknown filename'})`,
         );
       }
     } catch (error) {
