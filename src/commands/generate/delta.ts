@@ -799,18 +799,15 @@ export default class GenerateDelta extends BaseCommand<typeof GenerateDelta> {
         this.logThis('  Updating controls with new control number', 'info');
         this.logger.info('Updating Controls ===========================================================================');
 
-        // We need to update controls that a mapping were found executing the mapControls method.
-        // This is needed because when we re-generate the new profile summary we need the controls
-        // to have the new name/Id. So, for each control, modify the control file in the old controls
-        // directory with the proper name and Id, than regenerate json profile summary.
-
+        // Stage one Ruby file per target ID before regenerating the profile summary.
         for (const [key, value] of Object.entries(controls)) {
-          const controlFilename = safeFilename(`${basename(value)}.rb`);
-          const sourceShortControlFile = path.join(shortProfileDir, controlFilename);
-          const mappedShortControlFile = path.join(shortMappedDir, controlFilename);
+          const sourceFilename = safeFilename(`${basename(value)}.rb`);
+          const mappedFilename = safeFilename(`${basename(key)}.rb`);
+          const sourceShortControlFile = path.join(shortProfileDir, sourceFilename);
+          const mappedShortControlFile = path.join(shortMappedDir, mappedFilename);
 
-          const sourceControlFile = resolveSafeChild(controlsDir, controlFilename);
-          const mappedControlFile = resolveSafeChild(mappedDir, controlFilename);
+          const sourceControlFile = resolveSafeChild(controlsDir, sourceFilename);
+          const mappedControlFile = resolveSafeChild(mappedDir, mappedFilename);
 
           this.logger.info(`Mapping (From --> To):   ${value} --> ${key}`);
 
@@ -848,9 +845,8 @@ export default class GenerateDelta extends BaseCommand<typeof GenerateDelta> {
               this.logger.info(`    Processed control:   ${mappedShortControlFile}`);
               fs.writeFileSync(mappedControlFile, lines.join('\n'));
 
-              // TODO: Maybe copy files from the source directory and rename for duplicates and to preserve source files
               this.logger.info(`  Mapped control file:   ${sourceShortControlFile} to reference ID ${key}`);
-              this.logger.info(`     New control name:   ${key}.rb\n`);
+              this.logger.info(`     New control name:   ${mappedFilename}\n`);
             }
           }
         }
