@@ -8,14 +8,14 @@ import { createWinstonLogger } from '../../utils/logging';
 
 export default class UploadHDF extends BaseCommand<typeof UploadHDF> {
   static readonly usage
-    = '<%= command.id %> -i <hdf-scan-results-json>... -H <heimdall-host> -k <api-key> [-n <filename>] [-g <group-id>]... [-t <tag>]... [-p] [-L info|warn|debug|verbose] [-h]';
+    = '<%= command.id %> -i <hdf-scan-results-json>... -H <heimdall-host> -k <api-key> [-n <filename>] [-g <group-id>]... [-t <tag1,tag2>] [-p] [-L info|warn|debug|verbose] [-h]';
 
   static readonly description
     = 'Upload one or more Heimdall Data Format JSON file(s) to a running Heimdall2 instance';
 
   static readonly examples = [
     '<%= config.bin %> <%= command.id %> -i hdf_input.json -H https://heimdall.example.com -k <api-key>',
-    '<%= config.bin %> <%= command.id %> -i a.json -i b.json -H https://heimdall.example.com -k <api-key> -g <group-id>',
+    '<%= config.bin %> <%= command.id %> -i a.json -i b.json -H https://heimdall.example.com -k <api-key> -g <group-id> -t pipeline,nightly',
   ];
 
   static readonly flags = {
@@ -56,8 +56,7 @@ export default class UploadHDF extends BaseCommand<typeof UploadHDF> {
     tags: Flags.string({
       char: 't',
       required: false,
-      multiple: true,
-      description: 'Evaluation tag(s)',
+      description: 'Comma-separated evaluation tags to apply to every uploaded file',
     }),
   };
 
@@ -69,24 +68,24 @@ export default class UploadHDF extends BaseCommand<typeof UploadHDF> {
     for (const input of flags.input) {
       formData.append('file', fs.createReadStream(input), basename(input));
     }
-    
-    //For multi-file uploads, Heimdall backend generates its own names for each file
+
+    // For multi-file uploads, Heimdall uses each file's original name.
     formData.append('filename', flags.filename ?? basename(flags.input[0]));
 
     formData.append('public', String(flags.public));
 
     const lastModifiedValues = flags.input.map(
-      (input) => fs.statSync(input).mtime?.toISOString() ?? '',
+      input => fs.statSync(input).mtime?.toISOString() ?? '',
     );
-    if (lastModifiedValues.some((value) => value)) {
+    if (lastModifiedValues.some(Boolean)) {
       formData.append('lastModified', lastModifiedValues.join(','));
     }
 
     if (flags.groups) {
-       formData.append('groups', flags.groups.join(','));
+      formData.append('groups', flags.groups.join(','));
     }
-    for (const tag of flags.tags ?? []) {
-      formData.append('evaluationTags[]', tag);
+    if (flags.tags) {
+      formData.append('evaluationTags', flags.tags);
     }
 
     try {
