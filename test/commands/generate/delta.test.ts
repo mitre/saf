@@ -183,4 +183,64 @@ describe('Test generate delta command', { concurrent: false }, () => {
     const expectedLinks = JSON.parse(fs.readFileSync(path.join(fixtureDir, 'Windows_Server_2019_to_2022_mini-expected-links.json'), 'utf8'));
     expect(delta.links).toMatchObject(expectedLinks);
   });
+
+  it('preserves the source Ruby check in every target of a one-to-many mapping', async ({ onTestFinished }) => {
+    const temporaryWorkspace = tmp.dirSync({
+      unsafeCleanup: true,
+      ...(process.platform === 'win32' && { tmpdir: process.cwd() }),
+    });
+    onTestFinished(temporaryWorkspace.removeCallback);
+    const profileDirectory = path.join(temporaryWorkspace.name, 'source-profile');
+    const controlsDirectory = path.join(profileDirectory, 'controls');
+    const outputDirectory = path.join(temporaryWorkspace.name, 'output');
+    const sourceFile = path.join(controlsDirectory, 'SV-257780.rb');
+    const sourceRuby = `control 'SV-257780' do
+  title 'Source control'
+  impact 0.5
+  tag gtitle: 'SRG-OS-000257-GPOS-00098'
+  tag cci: ['CCI-001494']
+  describe 42 do
+    it { should eq 42 }
+  end
+end
+`;
+    fs.mkdirSync(controlsDirectory, { recursive: true });
+    fs.writeFileSync(path.join(profileDirectory, 'inspec.yml'), 'name: split-source\nversion: 1.0.0\n');
+    fs.writeFileSync(sourceFile, sourceRuby);
+
+    const { error, stderr } = await runCommand([
+      'generate delta',
+      '-I',
+      'cinc-auditor',
+      '-c',
+      `"${controlsDirectory}"`,
+      '-X',
+      path.resolve('./test/sample_data/delta-matching/one-to-many-target-xccdf.xml'),
+      '-o',
+      `"${outputDirectory}"`,
+      '-M',
+    ]);
+    expect(error, stderr).toBeUndefined();
+
+    const delta = JSON.parse(fs.readFileSync(path.join(outputDirectory, 'delta.json'), 'utf8'));
+    expect(delta.links).toMatchObject([
+      { oldId: 'SV-257780', newId: 'SV-273801', relationship: 'primary' },
+      { oldId: 'SV-257780', newId: 'SV-273802', relationship: 'related' },
+      { oldId: 'SV-257780', newId: 'SV-273803', relationship: 'related' },
+    ]);
+
+    const targetIds = ['SV-273801', 'SV-273802', 'SV-273803'];
+    const stagedDirectory = path.join(profileDirectory, 'mapped_controls', 'controls');
+    expect(fs.readdirSync(stagedDirectory)).toHaveLength(targetIds.length);
+    for (const targetId of targetIds) {
+      const stagedRuby = fs.readFileSync(path.join(stagedDirectory, `${targetId}.rb`), 'utf8');
+      expect(stagedRuby).toBe(sourceRuby.replace('SV-257780', () => targetId));
+
+      const generatedRuby = fs.readFileSync(path.join(outputDirectory, 'controls', `${targetId}.rb`), 'utf8');
+      expect(generatedRuby).toMatch(new RegExp(`^control ['"]${targetId}['"] do`, 'm'));
+      expect(generatedRuby).toContain('describe 42 do');
+      expect(generatedRuby).toContain('it { should eq 42 }');
+    }
+    expect(fs.readFileSync(sourceFile, 'utf8')).toBe(sourceRuby);
+  });
 });
