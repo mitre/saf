@@ -9,15 +9,15 @@ const itOnWindows = process.platform === 'win32' ? it : it.skip;
 function createTempWorkspace() {
   return tmp.dirSync({
     unsafeCleanup: true,
-    ...(process.platform === 'win32' ? { tmpdir: process.cwd() } : {}),
+    ...(process.platform === 'win32' && { tmpdir: process.cwd() }),
   });
 }
 
 // Functional tests
-describe('Test generate update_controls4delta command', () => {
+describe('Test generate update_controls4delta command', { concurrent: false }, () => {
   // This command updates controls in place, so tests must operate on a temp copy
   // of the fixture controls rather than the checked-in sample files
-  it('should rename legacy controls to the new XCCDF control ids using --inspecJsonFile', async () => {
+  it('should rename and back up legacy controls using --inspecJsonFile', async () => {
     const tempWorkspace = createTempWorkspace();
     const sourceControlsDir = path.resolve('./test/sample_data/inspec/json/profile_and_controls/windows_server_2019_v1r3_mini_controls');
     const tempControlsDir = path.join(tempWorkspace.name, 'controls');
@@ -28,10 +28,12 @@ describe('Test generate update_controls4delta command', () => {
 
     await runCommand<{ name: string }>([
       'generate update_controls4delta',
-      '-J', path.resolve('./test/sample_data/inspec/json/profile_and_controls/Windows_Server_2019_v1r3_mini-profile.json'),
-      '-X', path.resolve('./test/sample_data/xccdf/stigs/Windows_Server_2019_V3R2_xccdf.xml'),
-      '-c', tempControlsDir,
-      '--no-backupControls',
+      '-J',
+      path.resolve('./test/sample_data/inspec/json/profile_and_controls/Windows_Server_2019_v1r3_mini-profile.json'),
+      '-X',
+      path.resolve('./test/sample_data/xccdf/stigs/Windows_Server_2019_V3R2_xccdf.xml'),
+      '-c',
+      tempControlsDir,
     ]);
 
     // The temp controls directory should only contain the 5 updated controls
@@ -52,20 +54,30 @@ describe('Test generate update_controls4delta command', () => {
     expect(fs.existsSync(path.join(tempControlsDir, 'V-93207.rb'))).to.eql(false);
     expect(fs.existsSync(path.join(tempControlsDir, 'V-93473.rb'))).to.eql(false);
     expect(fs.existsSync(path.join(tempControlsDir, 'V-93461.rb'))).to.eql(false);
+
+    const backupDir = path.join(tempWorkspace.name, 'oldControls');
+    const originalFiles = fs.readdirSync(sourceControlsDir);
+    expect(new Set(fs.readdirSync(backupDir))).toEqual(new Set(originalFiles));
+    for (const file of originalFiles) {
+      expect(fs.readFileSync(path.join(backupDir, file)), file).toEqual(fs.readFileSync(path.join(sourceControlsDir, file)));
+    }
   });
 
   it('should rename legacy controls to the new XCCDF control ids using --inspecPath', async () => {
     const tempWorkspace = createTempWorkspace();
     const sourceControlsDir = path.resolve('./test/sample_data/inspec/json/profile_and_controls/windows_server_2019_v1r3_mini_controls');
-    const tempControlsDir = path.join(tempWorkspace.name, 'controls');
+    const tempControlsDir = path.join(tempWorkspace.name, 'profile with spaces', 'controls');
 
     fs.cpSync(sourceControlsDir, tempControlsDir, { recursive: true });
 
     const { error, stderr } = await runCommand<{ name: string }>([
       'generate update_controls4delta',
-      '-I', 'cinc-auditor',
-      '-X', path.resolve('./test/sample_data/xccdf/stigs/Windows_Server_2019_V3R2_xccdf.xml'),
-      '-c', tempControlsDir,
+      '-I',
+      'cinc-auditor',
+      '-X',
+      path.resolve('./test/sample_data/xccdf/stigs/Windows_Server_2019_V3R2_xccdf.xml'),
+      '-c',
+      `"${tempControlsDir}"`,
       '--no-backupControls',
     ]);
 
@@ -99,9 +111,12 @@ describe('Test generate update_controls4delta command', () => {
 
     const { stderr } = await runCommand<{ name: string }>([
       'generate update_controls4delta',
-      '-I', 'cinc-auditor',
-      '-X', path.resolve('./test/sample_data/xccdf/stigs/Windows_Server_2019_V3R2_xccdf.xml'),
-      '-c', tempControlsDir,
+      '-I',
+      'cinc-auditor',
+      '-X',
+      path.resolve('./test/sample_data/xccdf/stigs/Windows_Server_2019_V3R2_xccdf.xml'),
+      '-c',
+      tempControlsDir,
       '--no-backupControls',
     ]);
 

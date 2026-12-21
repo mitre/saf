@@ -1,10 +1,10 @@
 import fs from 'fs';
-import _ from 'lodash';
+import get from 'lodash/get';
 import path from 'path';
 import {
   AnchoreGrypeMapper,
   ASFFResults,
-  BurpSuiteMapper,
+  BurpSuiteResults,
   CheckovMapper,
   ChecklistResults,
   ConveyorResults,
@@ -12,11 +12,11 @@ import {
   DBProtectMapper,
   DependencyTrackMapper,
   fingerprint,
-  FortifyMapper,
+  FortifyResults,
   JfrogXrayMapper,
-  MsftSecureScoreMapper,
+  MsftSecureScoreResults,
   NessusResults,
-  NetsparkerMapper,
+  NetsparkerResults,
   NeuVectorMapper,
   NiktoMapper,
   PrismaMapper,
@@ -25,8 +25,8 @@ import {
   SnykResults,
   TrufflehogResults,
   TwistlockResults,
-  XCCDFResultsMapper,
-  ZapMapper,
+  XCCDFResultsResults,
+  ZapResults,
 } from '@mitre/hdf-converters';
 import { Flags } from '@oclif/core';
 import { basename, checkSuffix, resolveSafeChild, safeFilename } from '../../utils/global';
@@ -38,11 +38,7 @@ function getInputFilename(): string {
   const inputFileIndex = process.argv.findIndex(
     param => param.toLowerCase() === '-i' || param.toLowerCase() === '--input',
   );
-  if (inputFileIndex === -1) {
-    return process.env.INPUT_FILE ?? '';
-  }
-
-  return process.argv[inputFileIndex + 1];
+  return inputFileIndex === -1 ? process.env.INPUT_FILE ?? '' : process.argv[inputFileIndex + 1];
 }
 
 // export default class Convert extends Command {
@@ -51,6 +47,8 @@ export default class Convert extends BaseCommand<typeof Convert> {
     = 'The generic convert command translates any supported file-based security results set into the Heimdall Data Format';
 
   static readonly examples = ['<%= config.bin %> <%= command.id %> -i input -o output'];
+
+  private static detectedType: string;
 
   static readonly flags = {
     input: Flags.string({
@@ -66,17 +64,14 @@ export default class Convert extends BaseCommand<typeof Convert> {
     ...Convert.getFlagsForInputFile(getInputFilename()),
   };
 
-  static detectedType: string;
-
   static getFlagsForInputFile(filePath: string) {
     if (filePath) {
-      Convert.detectedType = fingerprint({
+      const detectedType: string = fingerprint({
         data: fs.readFileSync(filePath, 'utf8'),
         filename: basename(filePath),
       });
-      switch (
-        Convert.detectedType
-      ) {
+      Convert.detectedType = detectedType;
+      switch (detectedType) {
         case 'asff': {
           return ASFF2HDF.flags;
         }
@@ -99,9 +94,7 @@ export default class Convert extends BaseCommand<typeof Convert> {
     return {};
   }
 
-  // skipcq: JS-R1005
   async run() {
-    // skipcq: JS-0044
     const { flags } = await this.parse(Convert);
     let converter;
     switch (Convert.detectedType) {
@@ -117,7 +110,7 @@ export default class Convert extends BaseCommand<typeof Convert> {
       }
 
       case 'asff': {
-        const securityhub = _.get(flags, 'securityhub') as unknown as string[];
+        const securityhub = get(flags, 'securityhub') as unknown as string[];
         const files = securityhub?.map(file => fs.readFileSync(file, 'utf8'));
 
         converter = new ASFFResults(
@@ -128,20 +121,20 @@ export default class Convert extends BaseCommand<typeof Convert> {
         const results = converter.toHdf();
 
         fs.mkdirSync(flags.output);
-        _.forOwn(results, (result, filename) => {
+        for (const [filename, result] of Object.entries(results)) {
           fs.writeFileSync(
             resolveSafeChild(flags.output, safeFilename(checkSuffix(filename))),
             JSON.stringify(result, null, 2),
           );
-        });
+        }
         break;
       }
 
       case 'burp': {
-        converter = new BurpSuiteMapper(fs.readFileSync(flags.input, 'utf8'));
+        converter = new BurpSuiteResults(fs.readFileSync(flags.input, 'utf8'));
         fs.writeFileSync(
           checkSuffix(flags.output),
-          JSON.stringify(converter.toHdf(), null, 2),
+          JSON.stringify(await converter.toHdf(), null, 2),
         );
         break;
       }
@@ -208,10 +201,10 @@ export default class Convert extends BaseCommand<typeof Convert> {
       }
 
       case 'fortify': {
-        converter = new FortifyMapper(fs.readFileSync(flags.input, 'utf8'));
+        converter = new FortifyResults(fs.readFileSync(flags.input, 'utf8'));
         fs.writeFileSync(
           checkSuffix(flags.output),
-          JSON.stringify(converter.toHdf(), null, 2),
+          JSON.stringify(await converter.toHdf(), null, 2),
         );
         break;
       }
@@ -226,33 +219,39 @@ export default class Convert extends BaseCommand<typeof Convert> {
       }
 
       case 'msft_secure_score': {
-        converter = new MsftSecureScoreMapper(
+        converter = new MsftSecureScoreResults(
           fs.readFileSync(flags.input, 'utf8'),
         );
-        fs.writeFileSync(
-          checkSuffix(flags.output),
-          JSON.stringify(converter.toHdf(), null, 2),
-        );
+        for (const result of converter.toHdf()) {
+          const outputBase = path.dirname(flags.output);
+          const outputPrefix = safeFilename(flags.output.replaceAll(/\.json/gi, ''));
+          const auxiliaryData = get(result, 'passthrough.auxiliary_data') as unknown as { name?: string; data?: { reportId?: string } }[];
+          const reportId = auxiliaryData.find(data => data.name === 'Microsoft Secure Score')?.data?.reportId;
+          fs.writeFileSync(
+            resolveSafeChild(outputBase, safeFilename(`${outputPrefix}-${basename(reportId ?? '')}.json`)),
+            JSON.stringify(result, null, 2),
+          );
+        }
         break;
       }
 
       case 'nessus': {
         converter = new NessusResults(fs.readFileSync(flags.input, 'utf8'));
-        const result = converter.toHdf();
+        const result = await converter.toHdf();
         const pluralResults = Array.isArray(result) ? result : [];
-        const singularResult = pluralResults.length === 0;
+        const isSingularResult = pluralResults.length === 0;
         const outputBase = path.dirname(flags.output);
         const outputPrefix = safeFilename(flags.output.replaceAll(/\.json/gi, ''));
         for (const element of pluralResults) {
           fs.writeFileSync(
-            resolveSafeChild(outputBase, safeFilename(`${outputPrefix}-${basename(_.get(element, 'platform.target_id') || '')}.json`)),
+            resolveSafeChild(outputBase, safeFilename(`${outputPrefix}-${basename(element.platform?.target_id || '')}.json`)),
             JSON.stringify(element, null, 2),
           );
         }
 
-        if (singularResult) {
+        if (isSingularResult) {
           fs.writeFileSync(
-            `${checkSuffix(flags.output)}`,
+            checkSuffix(flags.output),
             JSON.stringify(result, null, 2),
           );
         }
@@ -270,10 +269,10 @@ export default class Convert extends BaseCommand<typeof Convert> {
       }
 
       case 'netsparker': {
-        converter = new NetsparkerMapper(fs.readFileSync(flags.input, 'utf8'));
+        converter = new NetsparkerResults(fs.readFileSync(flags.input, 'utf8'));
         fs.writeFileSync(
           checkSuffix(flags.output),
-          JSON.stringify(converter.toHdf(), null, 2),
+          JSON.stringify(await converter.toHdf(), null, 2),
         );
         break;
       }
@@ -294,15 +293,15 @@ export default class Convert extends BaseCommand<typeof Convert> {
         const results = converter.toHdf();
 
         fs.mkdirSync(flags.output);
-        _.forOwn(results, (result) => {
+        for (const result of results) {
           fs.writeFileSync(
             resolveSafeChild(
               flags.output,
-              safeFilename(`${_.get(result, 'platform.target_id')}.json`),
+              safeFilename(`${result.platform?.target_id}.json`),
             ),
             JSON.stringify(result, null, 2),
           );
-        });
+        }
         break;
       }
 
@@ -328,19 +327,19 @@ export default class Convert extends BaseCommand<typeof Convert> {
         converter = new SnykResults(fs.readFileSync(flags.input, 'utf8'));
         const result = converter.toHdf();
         const pluralResults = Array.isArray(result) ? result : [];
-        const singularResult = pluralResults.length === 0;
+        const isSingularResult = pluralResults.length === 0;
         const outputBase = path.dirname(flags.output);
         const outputPrefix = safeFilename(flags.output.replaceAll(/\.json/gi, ''));
         for (const element of pluralResults) {
           fs.writeFileSync(
-            resolveSafeChild(outputBase, safeFilename(`${outputPrefix}-${basename(_.get(element, 'platform.target_id') || '')}.json`)),
+            resolveSafeChild(outputBase, safeFilename(`${outputPrefix}-${basename(element.platform?.target_id || '')}.json`)),
             JSON.stringify(element, null, 2),
           );
         }
 
-        if (singularResult) {
+        if (isSingularResult) {
           fs.writeFileSync(
-            `${checkSuffix(flags.output)}`,
+            checkSuffix(flags.output),
             JSON.stringify(result, null, 2),
           );
         }
@@ -367,24 +366,24 @@ export default class Convert extends BaseCommand<typeof Convert> {
       }
 
       case 'xccdf': {
-        converter = new XCCDFResultsMapper(
+        converter = new XCCDFResultsResults(
           fs.readFileSync(flags.input, 'utf8'),
         );
         fs.writeFileSync(
           checkSuffix(flags.output),
-          JSON.stringify(converter.toHdf(), null, 2),
+          JSON.stringify(await converter.toHdf(), null, 2),
         );
         break;
       }
 
       case 'zap': {
-        converter = new ZapMapper(
+        converter = new ZapResults(
           fs.readFileSync(flags.input, 'utf8'),
-          _.get(flags, 'name'),
+          get(flags, 'name'),
         );
         fs.writeFileSync(
           checkSuffix(flags.output),
-          JSON.stringify(converter.toHdf(), null, 2),
+          JSON.stringify(await converter.toHdf(), null, 2),
         );
         break;
       }

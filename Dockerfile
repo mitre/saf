@@ -1,4 +1,4 @@
-ARG BASE_CONTAINER=node:22-alpine
+ARG BASE_CONTAINER=node:24-alpine@sha256:8a32c8cf649a49915a66e81e7a609223c708d0adabf288ee3f4077d765542f85
 
 FROM $BASE_CONTAINER AS builder
 
@@ -29,7 +29,7 @@ COPY --from=builder /app /usr/local/lib/node_modules/@mitre/saf
 RUN ln -s /usr/local/lib/node_modules/@mitre/saf/bin/run /usr/local/bin/saf
 
 # Useful for CI pipelines
-RUN apk add --no-cache bash jq curl ca-certificates yq
+RUN apk add --no-cache bash ca-certificates curl jq yq
 
 USER node
 

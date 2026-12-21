@@ -33,6 +33,7 @@ type TestableGenerateDelta = {
   logger: LoggerStub;
 };
 
+// eslint-disable-next-line unicorn/consistent-boolean-name -- Name the mock after the confirmation prompt.
 const confirmMock = vi.mocked(confirm);
 const fileSelectorMock = vi.mocked(fileSelector);
 const inputMock = vi.mocked(input);
@@ -81,7 +82,7 @@ function inputMessages(): string[] {
   return inputMock.mock.calls.map(([question]) => question.message);
 }
 
-describe.sequential('Test generate delta interactive prompt flow', () => {
+describe('Test generate delta interactive prompt flow', { concurrent: false }, () => {
   beforeEach(() => {
     confirmMock.mockReset();
     fileSelectorMock.mockReset();

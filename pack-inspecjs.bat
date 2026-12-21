@@ -25,7 +25,7 @@ ECHO Executing - git pull ...
 CALL git pull || EXIT /B %ERRORLEVEL%
 
 ECHO Executing - yarn install ...
-CALL yarn install || EXIT /B %ERRORLEVEL%
+CALL yarn install --ignore-scripts || EXIT /B %ERRORLEVEL%
 
 ECHO Executing - yarn pack ...
 CALL yarn pack || EXIT /B %ERRORLEVEL%
@@ -35,7 +35,7 @@ ECHO Finished generating the tarball
 CD %original_dir%
 
 ECHO Executing - npm install remote ...
-CALL npm i || EXIT /B %ERRORLEVEL%
+CALL npm i --ignore-scripts || EXIT /B %ERRORLEVEL%
 
 ECHO Executing - npm install local ...
 
@@ -48,7 +48,7 @@ IF DEFINED npm_config_heimdall (
     SET THIS_TAR_ZIP=..\heimdall2\libs\inspecjs\%%a
   )
 )
-CALL npm i %THIS_TAR_ZIP% || EXIT /B %ERRORLEVEL%
+CALL npm i --ignore-scripts %THIS_TAR_ZIP% || EXIT /B %ERRORLEVEL%
 
 ECHO Executing - npm run prepack ...
 CALL npm run prepack || EXIT /B %ERRORLEVEL%

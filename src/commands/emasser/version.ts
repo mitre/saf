@@ -2,12 +2,12 @@ import { Command } from '@oclif/core';
 import { name, version } from '@mitre/emass_client/package.json';
 
 export default class EmasserGetVersion extends Command {
-  static summary = 'Display the eMASS API specification version the CLI implements.';
+  static readonly summary = 'Display the eMASS API specification version the CLI implements.';
 
-  static examples = ['<%= config.bin %> <%= command.id %>'];
+  static readonly examples = ['<%= config.bin %> <%= command.id %>'];
 
   run(): Promise<void> {
-    console.log('\u001B[93m', name + ': ' + version, '\u001B[0m');
+    console.log('\u{1B}[93m', name + ': ' + version, '\u{1B}[0m');
     return Promise.resolve();
   }
 }

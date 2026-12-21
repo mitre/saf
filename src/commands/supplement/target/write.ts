@@ -10,13 +10,13 @@ export default class WriteTarget extends BaseCommand<typeof WriteTarget> {
 
   static readonly description = 'Target data can be any context/structure. See sample ideas at https://github.com/mitre/saf/wiki/Supplement-HDF-files-with-additional-information-(ex.-%60passthrough%60,-%60target%60)';
 
-  static examples = [
+  static readonly examples = [
     {
-      description: '\u001B[93mProviding target-data\u001B[0m',
+      description: '\u{1B}[93mProviding target-data\u{1B}[0m',
       command: '<%= config.bin %> <%= command.id %> -i hdf.json -d \'{"a": 5}\'',
     },
     {
-      description: '\u001B[93mUsing target-data file\u001B[0m',
+      description: '\u{1B}[93mUsing target-data file\u{1B}[0m',
       command: '<%= config.bin %> <%= command.id %> -i hdf.json -f target.json -o new-hdf.json',
     },
   ];

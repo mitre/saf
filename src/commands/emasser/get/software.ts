@@ -6,17 +6,17 @@ import { outputFormat } from '../../../utils/emasser/output_formatter';
 import { displayError, getFlagsForEndpoint } from '../../../utils/emasser/utilities';
 
 export default class EmasserGetSoftwareBaseline extends Command {
-  static readonly usage = '<%= command.id %> [ARGUMENT] [FLAGS]\n \u001B[93m NOTE: see EXAMPLES for argument case format\u001B[0m';
+  static readonly usage = '<%= command.id %> [ARGUMENT] [FLAGS]\n \u{1B}[93m NOTE: see EXAMPLES for argument case format\u{1B}[0m';
 
   static readonly description = 'View all software baseline for a system available on the eMASS instance';
 
   static readonly examples = [
     {
-      description: '\u001B[93mRetrieve baselines without pagination\u001B[0m',
+      description: '\u{1B}[93mRetrieve baselines without pagination\u{1B}[0m',
       command: '<%= config.bin %> <%= command.id %> baseline [-s, --systemId] <value> [options]',
     },
     {
-      description: '\u001B[93mRetrieve baselines with pagination\u001B[0m',
+      description: '\u{1B}[93mRetrieve baselines with pagination\u{1B}[0m',
       command: '<%= config.bin %> <%= command.id %> baseline [-s, --systemId] <value> [-S, --pageSize]=<value> [-i, --pageIndex]=<value>',
     },
   ];
@@ -30,7 +30,7 @@ export default class EmasserGetSoftwareBaseline extends Command {
   //       the available arguments with associate description.
   // Only args.name is used, there is, it contains the argument listed by the user.
   // Example: If the user uses the command (saf emasser get software baseline), args.name is set to baseline
-  static args = {
+  static readonly args = {
     name: Args.string({ name: 'name', required: false, hidden: true }),
     baseline: Args.string({ name: 'baseline', description: 'Retrieves all software baseline for a system', required: false }),
   };

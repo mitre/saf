@@ -8,6 +8,7 @@ import {
 } from '../../utils/global';
 import { createWinstonLogger } from '../../utils/logging';
 import fs from 'fs';
+import isString from 'lodash/isString';
 import { BaseCommand } from '../../utils/oclif/base_command';
 
 export default class IonChannel2HDF extends BaseCommand<typeof IonChannel2HDF> {
@@ -19,15 +20,15 @@ export default class IonChannel2HDF extends BaseCommand<typeof IonChannel2HDF> {
 
   static readonly examples = [
     {
-      description: '\u001B[93mUsing Input IonChannel JSON file\u001B[0m',
+      description: '\u{1B}[93mUsing Input IonChannel JSON file\u{1B}[0m',
       command: '<%= config.bin %> <%= command.id %> -o output-folder-name -i ion-channel-file.json',
     },
     {
-      description: '\u001B[93mUsing IonChannel API Key (pull one project)\u001B[0m',
+      description: '\u{1B}[93mUsing IonChannel API Key (pull one project)\u{1B}[0m',
       command: '<%= config.bin %> <%= command.id %> -o output-folder-name -a ion-channel-apikey -t team-name -p project-name-to-pull --raw',
     },
     {
-      description: '\u001B[93mUsing IonChannel API Key (pull all project)\u001B[0m',
+      description: '\u{1B}[93mUsing IonChannel API Key (pull all project)\u{1B}[0m',
       command: '<%= config.bin %> <%= command.id %> -o output-folder-name -a ion-channel-apikey -t team-name -A --raw',
     },
 
@@ -83,7 +84,7 @@ export default class IonChannel2HDF extends BaseCommand<typeof IonChannel2HDF> {
       );
     }
 
-    if (flags.apiKey && flags.teamName && flags.allProjects) {
+    if (flags.apiKey && flags.teamName && (flags.allProjects || Array.isArray(flags.project))) {
       logger.debug('Creating Ion Channel API Client');
       const apiClient = new IonChannelAPIMapper(flags.apiKey);
       logger.debug(`Setting team to ${flags.teamName}`);
@@ -91,48 +92,38 @@ export default class IonChannel2HDF extends BaseCommand<typeof IonChannel2HDF> {
       logger.debug(`Set team to ID ${apiClient.teamId}`);
 
       fs.mkdirSync(flags.output);
-      const availableProjects = await apiClient.getProjects();
-      for (const project of availableProjects) {
-        logger.info(`Pulling findings from ${project.name}`);
-        apiClient.projectId = project.id;
-        apiClient.analysisId = project.analysis_summary.analysis_id;
-        let filename;
-        let json;
-        if (flags.raw) {
-          filename = project.name + '_raw.json';
-          json = await apiClient.getAnalysis().then(({ analysis }) => analysis);
+      const projects = flags.allProjects
+        ? await apiClient.getProjects()
+        : (flags.project ?? []);
+
+      const fetchReport = async (project: (typeof projects)[number]) => {
+        const isProjectName = isString(project);
+        const name = isProjectName ? project : project.name;
+        logger.info(`Pulling findings from ${name}`);
+        if (isProjectName) {
+          await apiClient.setProject(project);
+          logger.debug(`Set project ID ${apiClient.projectId}`);
         } else {
-          filename = project.name + '.json';
-          json = await apiClient.toHdf();
+          apiClient.projectId = project.id;
+          apiClient.analysisId = project.analysis_summary.analysis_id;
         }
 
-        fs.writeFileSync(
-          resolveSafeChild(flags.output, safeFilename(filename)),
-          JSON.stringify(json, null, 2),
-        );
+        if (flags.raw) {
+          const { analysis } = await apiClient.getAnalysis();
+          return { filename: `${name}_raw.json`, json: analysis };
+        }
+        const json = await apiClient.toHdf();
+        return { filename: `${name}.json`, json };
+      };
+
+      async function* fetchReports() {
+        for (const project of projects) {
+          yield fetchReport(project);
+        }
       }
-    } else if (flags.apiKey && flags.teamName && Array.isArray(flags.project)) {
-      logger.debug('Creating Ion Channel API Client');
-      const apiClient = new IonChannelAPIMapper(flags.apiKey);
-      logger.debug(`Setting team to ${flags.teamName}`);
-      await apiClient.setTeam(flags.teamName);
-      logger.debug(`Set team to ID ${apiClient.teamId}`);
 
-      fs.mkdirSync(flags.output);
-      for (const projectName of flags.project) {
-        logger.info(`Pulling findings from ${projectName}`);
-        await apiClient.setProject(projectName);
-        logger.debug(`Set project ID ${apiClient.projectId}`);
-        let filename;
-        let json;
-        if (flags.raw) {
-          filename = projectName + '_raw.json';
-          json = await apiClient.getAnalysis().then(({ analysis }) => analysis);
-        } else {
-          filename = projectName + '.json';
-          json = await apiClient.toHdf();
-        }
-
+      // Start each request after writing the previous report because the client stores the current project.
+      for await (const { filename, json } of fetchReports()) {
         fs.writeFileSync(
           resolveSafeChild(flags.output, safeFilename(filename)),
           JSON.stringify(json, null, 2),
@@ -145,7 +136,7 @@ export default class IonChannel2HDF extends BaseCommand<typeof IonChannel2HDF> {
         // Check for correct input type
         const data = fs.readFileSync(filename, 'utf8');
         checkInput(
-          { data: data, filename: filename }, // skipcq: JS-0240
+          { data: data, filename: filename },
           INPUT_TYPES.IONCHANNEL,
           'IonChannel JSON',
         );

@@ -1,7 +1,7 @@
 import { ArtifactsApi, ArtifactsExportApi } from '@mitre/emass_client';
 import { Args, Command, Flags } from '@oclif/core';
 import { colorize } from 'json-colorizer';
-import _ from 'lodash';
+import isString from 'lodash/isString';
 import { ApiConnection } from '../../../utils/emasser/api_connection';
 import { ApiConfig } from '../../../utils/emasser/api_config';
 import { outputFormat } from '../../../utils/emasser/output_formatter';
@@ -24,7 +24,7 @@ type ApiResponse = {
 const endpoint = 'artifacts';
 
 export default class EmasserGetArtifacts extends Command {
-  static readonly usage = '<%= command.id %> [ARGUMENT] [FLAGS]\n \u001B[93m NOTE: see EXAMPLES for argument case format\u001B[0m';
+  static readonly usage = '<%= command.id %> [ARGUMENT] [FLAGS]\n \u{1B}[93m NOTE: see EXAMPLES for argument case format\u{1B}[0m';
 
   static readonly description = getDescriptionForEndpoint(process.argv, endpoint);
 
@@ -66,19 +66,19 @@ export default class EmasserGetArtifacts extends Command {
         const fileName = response.config.url.split('=')[1];
         // Zip and compress file data is of type of string output to download directory
         try {
-          if (_.isString(response.data)) {
+          if (isString(response.data)) {
             const conf = new ApiConfig();
-            console.log(`\u001B[33mOutput file: ${fileName} saved to directory: ${conf.downloadDir}\u001B[0m`);
+            console.log(`\u{1B}[33mOutput file: ${fileName} saved to directory: ${conf.downloadDir}\u{1B}[0m`);
             saveFile(conf.downloadDir, fileName, response.data);
           } else if (flags.printToStdOut) {
             console.log(colorize(JSON.stringify(response.data, null, 2)));
           } else {
             const conf = new ApiConfig();
-            console.log(`\u001B[33mOutput file: ${fileName} saved to directory: ${conf.downloadDir}\u001B[0m`);
+            console.log(`\u{1B}[33mOutput file: ${fileName} saved to directory: ${conf.downloadDir}\u{1B}[0m`);
             saveFile(conf.downloadDir, fileName, JSON.stringify(response.data));
           }
         } catch (error: unknown) {
-          console.error(`\u001B[31mSave File Error: ${getErrorMessage(error)}\u001B[0m`);
+          console.error(`\u{1B}[31mSave File Error: ${getErrorMessage(error)}\u{1B}[0m`);
         }
       } catch (error: unknown) {
         displayError(error, 'Artifacts');

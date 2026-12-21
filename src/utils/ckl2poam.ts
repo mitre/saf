@@ -1,23 +1,23 @@
 import { CciNistMappingData } from '@mitre/hdf-converters';
+import { LinkifyIt } from 'linkify-it';
+import isString from 'lodash/isString';
 import promptSync from 'prompt-sync';
 import type { Vulnerability } from '../types/stig';
 
 const prompt = promptSync();
+const stigLinkifier = new LinkifyIt({ fuzzyLink: false, fuzzyEmail: false });
 
 export function extractSTIGUrl(findingDetails: string): string {
-  const matches = findingDetails.match(/((([A-Za-z]{3,9}:(?:\/\/)?)(?:[-;:&=+$,\w]+@)?[A-Za-z0-9.-]+|(?:www\.|[-;:&=+$,\w]+@)[A-Za-z0-9.-]+)((?:\/[+~%/.\w\-_]*)?\??(?:[-+=&;%@.\w_]*)#?(?:[.!/\\\w]*))?)/gs);
-  if (matches) {
-    let match = '';
-    for (const link of matches) {
-      const url = new URL(link);
-      if (url.host === 'dl.dod.cyber.mil') {
-        match = url.pathname.split('/').pop()?.replace('.zip', '') || '';
-      }
+  const links = stigLinkifier.match(findingDetails) ?? [];
+  let stigName = '';
+  for (const link of links) {
+    const url = URL.parse(link.url);
+    if (url?.host === 'dl.dod.cyber.mil') {
+      stigName = url.pathname.split('/').pop()?.replace('.zip', '') ?? '';
     }
-    return match;
   }
 
-  return '';
+  return stigName;
 }
 
 export function cklSeverityToPOAMSeverity(severity: string): string {
@@ -113,11 +113,9 @@ export function cklSeverityToResidualRiskLevel(severity: string) {
 }
 
 export function createCVD(vulnerability: Vulnerability): string {
-  if (vulnerability.FINDING_DETAILS?.includes('Solution :')) {
-    return `Rule Title: ${vulnerability.Rule_Title}\r\n\r\n${vulnerability.FINDING_DETAILS?.split('Solution :')[0]}`;
-  }
-
-  return `Rule Title: ${vulnerability.Rule_Title}\r\n\r\n${vulnerability.FINDING_DETAILS}`;
+  return vulnerability.FINDING_DETAILS?.includes('Solution :')
+    ? `Rule Title: ${vulnerability.Rule_Title}\r\n\r\n${vulnerability.FINDING_DETAILS?.split('Solution :')[0]}`
+    : `Rule Title: ${vulnerability.Rule_Title}\r\n\r\n${vulnerability.FINDING_DETAILS}`;
 }
 
 export function convertToRawSeverity(severity: string) {
@@ -158,7 +156,7 @@ export function cleanStatus(status: string) {
 }
 
 export function replaceSpecialCharacters(text: string): string {
-  return text.replaceAll("'", '`').replaceAll('"', '`').replaceAll('<', '(').replaceAll('>', ')').replaceAll('\\', '\\\\');
+  return text.replaceAll(/['"]/g, '`').replaceAll('<', '(').replaceAll('>', ')').replaceAll('\\', '\\\\');
 }
 
 function cleanComments(comments: string): string {
@@ -166,11 +164,9 @@ function cleanComments(comments: string): string {
 }
 
 export function combineComments(vulnerability: Vulnerability, host: string) {
-  if (vulnerability.STATUS === 'Open') {
-    return `${vulnerability.Rule_ID} failed on ${host}\r\n${cleanComments(vulnerability.COMMENTS || '')}`;
-  }
-
-  return `${vulnerability.Rule_ID} not applicable on ${host}\r\n${cleanComments(vulnerability.COMMENTS || '')}\r\n\r\n${vulnerability.FINDING_DETAILS}`;
+  return vulnerability.STATUS === 'Open'
+    ? `${vulnerability.Rule_ID} failed on ${host}\r\n${cleanComments(vulnerability.COMMENTS || '')}`
+    : `${vulnerability.Rule_ID} not applicable on ${host}\r\n${cleanComments(vulnerability.COMMENTS || '')}\r\n\r\n${vulnerability.FINDING_DETAILS}`;
 }
 
 export function extractSolution(findingDetails: string): string | undefined {
@@ -178,11 +174,7 @@ export function extractSolution(findingDetails: string): string | undefined {
     const matches = findingDetails.match(/Solution(.*)Message/gs);
     if (matches && matches.length > 0) {
       const text = matches.join('').split('Solution : ')[1].trim();
-      if (text.includes('Message:')) {
-        return text.split('Message:')[0].trim();
-      }
-
-      return text;
+      return text.includes('Message:') ? text.split('Message:')[0].trim() : text;
     }
 
     return '';
@@ -192,12 +184,10 @@ export function extractSolution(findingDetails: string): string | undefined {
 }
 
 export function cci2nist(cci: string) {
-  if (typeof cci === 'string') {
-    if (cci in CciNistMappingData.data) {
-      return (CciNistMappingData.data as unknown as Record<string, string>)[cci].replace(' ', '');
-    }
-
-    return prompt(`What is the NIST ID for CCI ${cci}? `);
+  if (isString(cci)) {
+    return Object.hasOwn(CciNistMappingData.data, cci)
+      ? (CciNistMappingData.data as unknown as Record<string, string>)[cci].replace(' ', '')
+      : prompt(`What is the NIST ID for CCI ${cci}? `);
   }
 
   return 'UM-1';
